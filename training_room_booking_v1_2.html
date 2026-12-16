@@ -1,0 +1,2556 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>أداة حجز قاعات التدريب والاجتماعات للمركز - الإصدار 1.2</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cairo & Tajawal -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap" rel="stylesheet" />
+  <!-- Phosphor Icons -->
+  <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+  <style>
+    body {
+      font-family: 'Cairo', 'Tajawal', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+    .fade-in {
+      animation: fadeIn 0.22s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased">
+
+  <!-- ===================================================================== -->
+  <!-- TOP CONTROL BAR: ROLE SWITCHER, VERSION & RESET DEMO DATA             -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-[#064E3B] text-white border-b-2 border-[#C59B27] shadow-md">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-3 flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      
+      <!-- Brand & Version Badge -->
+      <div class="flex items-center justify-between sm:justify-start gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-xl bg-white/10 border border-[#C59B27]/60 flex items-center justify-center shrink-0">
+            <i class="ph ph-buildings text-2xl text-[#FCD34D]"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-base font-extrabold tracking-tight">أداة حجز قاعات التدريب والاجتماعات للمركز</h1>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#C59B27] text-slate-950">الإصدار 1.2</span>
+            </div>
+            <p id="role-subtitle" class="text-[11px] sm:text-xs text-emerald-100 mt-0.5">
+              المستخدم الحالي: أحمد العتيبي — إدارة التدريب والتطوير
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Role Toggle (3 Roles) & Backup/Reset Buttons -->
+      <div class="flex flex-wrap items-center justify-between sm:justify-end gap-2 pt-2 md:pt-0 border-t border-emerald-800/80 md:border-0">
+        <div class="flex flex-wrap items-center bg-[#04392B] p-1 rounded-xl border border-emerald-700/70 gap-1" role="group" aria-label="تبديل الدور">
+          <button id="btn-role-emp-01" onclick="setRole('emp-01')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1">
+            <i class="ph ph-user text-sm"></i>
+            <span>موظف 1: أحمد</span>
+          </button>
+          <button id="btn-role-emp-02" onclick="setRole('emp-02')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1">
+            <i class="ph ph-user-circle text-sm"></i>
+            <span>موظف 2: سارة</span>
+          </button>
+          <button id="btn-role-admin" onclick="setRole('admin')"
+            class="px-2.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1">
+            <i class="ph ph-shield-check text-sm"></i>
+            <span>أنا المنسق</span>
+          </button>
+        </div>
+
+        <button onclick="restorePreviousSnapshot()"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-emerald-100 border border-white/15 transition flex items-center gap-1"
+          title="التراجع واستعادة النسخة الاحتياطية السابقة">
+          <i class="ph ph-clock-counter-clockwise text-sm"></i>
+          <span>استعادة النسخة السابقة</span>
+        </button>
+
+        <button onclick="openResetModal()"
+          class="px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-white/10 hover:bg-white/20 text-amber-200 border border-white/15 transition flex items-center gap-1"
+          title="استعادة البيانات التجريبية الافتراضية">
+          <i class="ph ph-arrow-counter-clockwise text-sm"></i>
+          <span>إعادة ضبط البيانات</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs Bar -->
+    <div class="bg-[#0F5132] border-t border-emerald-800/60">
+      <div id="nav-tabs" class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center gap-1.5"></div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- NOTIFICATION / ALERT TOAST BANNER                                     -->
+  <!-- ===================================================================== -->
+  <div id="toast-area" class="max-w-7xl w-full mx-auto px-3 sm:px-6 pt-3 empty:hidden"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN APPLICATION VIEWPORT                                             -->
+  <!-- ===================================================================== -->
+  <main id="main-viewport" class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-5 flex-1 fade-in"></main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER                                                                -->
+  <!-- ===================================================================== -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>نموذج أولي تجريبي (الإصدار 1.2) — بيانات تجريبية محفوظة محليًا على المتصفح فقط</div>
+      <div>أيام العمل الرسمية: الأحد – الخميس | ساعات العمل: 07:30 ص – 03:30 م</div>
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL DIALOG CONTAINER                                                -->
+  <!-- ===================================================================== -->
+  <div id="modal-backdrop" class="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs hidden items-center justify-center p-4">
+    <div id="modal-box" class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-lg w-full p-5 sm:p-6 fade-in max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC (DATA, VALIDATION, GEMINI AI PARSER, UI RENDERING)  -->
+  <!-- ===================================================================== -->
+  <script>
+    /**
+     * 1. STORAGE KEYS & VERSION SNAPSHOTS
+     */
+    const STORAGE_KEY = 'center_room_booking_v1_2';
+    const BACKUP_KEY = 'center_room_booking_v1_2_backup';
+
+    const EMPLOYEES = {
+      'emp-01': {
+        id: 'emp-01',
+        name: 'أحمد العتيبي',
+        department: 'إدارة التدريب والتطوير'
+      },
+      'emp-02': {
+        id: 'emp-02',
+        name: 'سارة القحطاني',
+        department: 'إدارة الموارد البشرية'
+      }
+    };
+
+    const AVAILABLE_EQUIPMENT_OPTIONS = [
+      'شاشة عرض كبيرة',
+      'نظام صوتي',
+      'سبورة ذكية',
+      'بث مرئي',
+      'أجهزة حاسب',
+      'طاولة اجتماعات رئيسية'
+    ];
+
+    // Helper: Get Sunday of the week containing a given YYYY-MM-DD date
+    function getSundayOfWeek(dateObj) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      const day = d.getDay(); // 0 = Sun .. 6 = Sat
+      d.setDate(d.getDate() - day);
+      return d;
+    }
+
+    function formatDateYMD(d) {
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      const dd = String(d.getDate()).padStart(2, '0');
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function addDaysYMD(ymd, days) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      dt.setDate(dt.getDate() + days);
+      return formatDateYMD(dt);
+    }
+
+    // Determine active demo week (if today is Fri/Sat, default to upcoming Sunday)
+    function getInitialDemoWeekSunday() {
+      const now = new Date();
+      const day = now.getDay();
+      if (day === 5) return formatDateYMD(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 2));
+      if (day === 6) return formatDateYMD(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+      return formatDateYMD(getSundayOfWeek(now));
+    }
+
+    function getTodayYMD() {
+      return formatDateYMD(new Date());
+    }
+
+    const CURRENT_WEEK_SUNDAY = getInitialDemoWeekSunday();
+
+    /**
+     * 2. SEED DATA: 5 PREDEFINED ROOMS, CLOSURES (TODAY TO 2027-02-22), AND 10 BOOKINGS
+     */
+    function createSeedData() {
+      const todayYMD = getTodayYMD();
+      const sun = CURRENT_WEEK_SUNDAY;
+      const mon = addDaysYMD(sun, 1);
+      const tue = addDaysYMD(sun, 2);
+      const wed = addDaysYMD(sun, 3);
+      const thu = addDaysYMD(sun, 4);
+
+      const rooms = [
+        {
+          id: 'room-1',
+          name: 'القاعة الكبرى',
+          capacity: 40,
+          equipment: ['شاشة عرض كبيرة', 'نظام صوتي', 'سبورة ذكية', 'بث مرئي']
+        },
+        {
+          id: 'room-2',
+          name: 'قاعة التدريب الأولى',
+          capacity: 20,
+          equipment: ['شاشة عرض', 'سبورة بيضاء', 'أجهزة حاسب']
+        },
+        {
+          id: 'room-3',
+          name: 'قاعة التدريب الثانية',
+          capacity: 30,
+          equipment: ['شاشة عرض مزدوجة', 'نظام صوتي', 'سبورة ذكية']
+        },
+        {
+          id: 'room-4',
+          name: 'قاعة الاجتماعات الكبرى',
+          capacity: 15,
+          equipment: ['شاشة عرض', 'طاولة اجتماعات رئيسية', 'نظام اتصال مرئي']
+        },
+        {
+          id: 'room-5',
+          name: 'قاعة ورش العمل',
+          capacity: 25,
+          equipment: ['شاشة عرض', 'سبورات تفاعلية', 'مقاعد مرنة']
+        }
+      ];
+
+      // Pre-configured closure for القاعة الكبرى from today until 22/02/2027
+      const closures = [
+        {
+          id: 'CLS-101',
+          roomId: 'room-1',
+          startDate: todayYMD,
+          endDate: '2027-02-22',
+          reason: 'أعمال صيانة وتحديث الأنظمة الصوتية'
+        }
+      ];
+
+      // 10 Sample Bookings distributed between Employee 1 (أحمد), Employee 2 (سارة), and others
+      const bookings = [
+        {
+          id: 'BK-2001',
+          roomId: 'room-2',
+          date: sun,
+          startTime: '08:30',
+          endTime: '10:30',
+          attendeesCount: 16,
+          purpose: 'ورشة عمل حوكمة البيانات المؤسسية',
+          employeeId: 'emp-01',
+          employeeName: 'أحمد العتيبي',
+          department: 'إدارة التدريب والتطوير',
+          status: 'approved',
+          rejectionReason: null
+        },
+        {
+          id: 'BK-2002',
+          roomId: 'room-4',
+          date: mon,
+          startTime: '10:00',
+          endTime: '11:30',
+          attendeesCount: 12,
+          purpose: 'اجتماع مراجعة مؤشرات الأداء التشغيلية',
+          employeeId: 'emp-01',
+          employeeName: 'أحمد العتيبي',
+          department: 'إدارة التدريب والتطوير',
+          status: 'pending',
+          rejectionReason: null
+        },
+        {
+          id: 'BK-2003',
+          roomId: 'room-3',
+          date: tue,
+          startTime: '09:00',
+          endTime: '12:00',
+          attendeesCount: 25,
+          purpose: 'البرنامج التعريفي للموظفين الجدد',
+          employeeId: 'emp-01',
+          employeeName: 'أحمد العتيبي',
+          department: 'إدارة التدريب والتطوير',
+          status: 'rejected',
+          rejectionReason: 'القاعة محجوزة لفعالية رسمية مجدولة مسبقًا للإدارة العليا.'
+        },
+        {
+          id: 'BK-2004',
+          roomId: 'room-5',
+          date: wed,
+          startTime: '11:00',
+          endTime: '13:00',
+          attendeesCount: 18,
+          purpose: 'جلسة عصف ذهني لتحسين رحلة المستفيد',
+          employeeId: 'emp-01',
+          employeeName: 'أحمد العتيبي',
+          department: 'إدارة التدريب والتطوير',
+          status: 'approved',
+          rejectionReason: null
+        },
+        {
+          id: 'BK-2005',
+          roomId: 'room-2',
+          date: mon,
+          startTime: '12:30',
+          endTime: '14:30',
+          attendeesCount: 18,
+          purpose: 'مقابلات التقييم السنوي والقيادات',
+          employeeId: 'emp-02',
+          employeeName: 'سارة القحطاني',
+          department: 'إدارة الموارد البشرية',
+          status: 'approved',
+          rejectionReason: null
+        },
+        {
+          id: 'BK-2006',
+          roomId: 'room-5',
+          date: sun,
+          startTime: '13:00',
+          endTime: '15:00',
+          attendeesCount: 14,
+          purpose: 'ورشة التخطيط الوظيفي واستقطاب الكفاءات',
+          employeeId: 'emp-02',
+          employeeName: 'سارة القحطاني',
+          department: 'إدارة الموارد البشرية',
+          status: 'pending',
+          rejectionReason: null
+        },
+        {
+          id: 'BK-2007',
+          roomId: 'room-4',
+          date: wed,
+          startTime: '08:30',
+          endTime: '10:30',
+          attendeesCount: 10,
+          purpose: 'لجنة مراجعة لائحة التدريب والابتعاث',
+          employeeId: 'emp-02',
+          employeeName: 'سارة القحطاني',
+          department: 'إدارة الموارد البشرية',
+          status: 'rejected',
+          rejectionReason: 'تعارض مع اجتماع اللجنة التنفيذية الدورية في نفس القاعة.'
+        },
+        {
+          id: 'BK-2008',
+          roomId: 'room-2',
+          date: tue,
+          startTime: '08:30',
+          endTime: '11:30',
+          attendeesCount: 18,
+          purpose: 'ملتقى القيادات الإدارية السنوي',
+          employeeId: 'emp-03',
+          employeeName: 'خالد الدوسري',
+          department: 'إدارة التخطيط الاستراتيجي',
+          status: 'approved',
+          rejectionReason: null
+        },
+        {
+          id: 'BK-2009',
+          roomId: 'room-3',
+          date: wed,
+          startTime: '08:00',
+          endTime: '10:00',
+          attendeesCount: 22,
+          purpose: 'ورشة إعداد التقارير الدورية',
+          employeeId: 'emp-04',
+          employeeName: 'نورة الشهري',
+          department: 'إدارة التطوير الإداري',
+          status: 'pending',
+          rejectionReason: null
+        },
+        {
+          id: 'BK-2010',
+          roomId: 'room-2',
+          date: thu,
+          startTime: '09:00',
+          endTime: '11:00',
+          attendeesCount: 15,
+          purpose: 'برنامج مهارات الاتصال الفعال (بديل القاعة الكبرى)',
+          employeeId: 'emp-03',
+          employeeName: 'خالد الدوسري',
+          department: 'إدارة التخطيط الاستراتيجي',
+          status: 'approved',
+          rejectionReason: null
+        }
+      ];
+
+      return { rooms, closures, bookings };
+    }
+
+    /**
+     * 3. APPLICATION STATE & PERSISTENCE
+     */
+    let state = {
+      role: 'emp-01',         // 'emp-01' | 'emp-02' | 'admin'
+      activeTab: 'rooms',     // 'rooms' | 'book' | 'my-bookings' | 'admin'
+      rooms: [],
+      closures: [],
+      bookings: [],
+      // Weekly schedule controls
+      selectedRoomIdForWeek: 'room-1',
+      weekStartSunday: CURRENT_WEEK_SUNDAY,
+      // Booking form state
+      editingBookingId: null,
+      formRoomId: 'room-2',
+      formDate: addDaysYMD(CURRENT_WEEK_SUNDAY, 1),
+      formStart: '09:00',
+      formEnd: '10:30',
+      formAttendees: 10,
+      formPurpose: '',
+      formExceptionReason: '',
+      formError: null,
+      // AI Smart Booking state
+      aiPromptText: '',
+      aiLoading: false,
+      aiFeedback: null,
+      aiDraftCard: null,
+      // Admin filters
+      adminStatusFilter: 'all',
+      adminRoomFilter: 'all'
+    };
+
+    function getActiveEmployee() {
+      return EMPLOYEES[state.role] || null;
+    }
+
+    function isEmployeeRole() {
+      return state.role === 'emp-01' || state.role === 'emp-02';
+    }
+
+    function loadAppData() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && Array.isArray(parsed.rooms) && Array.isArray(parsed.bookings)) {
+            state.rooms = parsed.rooms;
+            state.closures = Array.isArray(parsed.closures) ? parsed.closures : [];
+            state.bookings = parsed.bookings;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Failed to read localStorage:', e);
+      }
+      const seed = createSeedData();
+      state.rooms = seed.rooms;
+      state.closures = seed.closures;
+      state.bookings = seed.bookings;
+      saveAppData(false);
+    }
+
+    function saveAppData(createSnapshot = true) {
+      try {
+        if (createSnapshot) {
+          const currentRaw = localStorage.getItem(STORAGE_KEY);
+          if (currentRaw) {
+            localStorage.setItem(BACKUP_KEY, currentRaw);
+          }
+        }
+        const payload = {
+          rooms: state.rooms,
+          closures: state.closures,
+          bookings: state.bookings
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(payload));
+      } catch (e) {
+        console.error('Failed to write localStorage:', e);
+      }
+    }
+
+    function restorePreviousSnapshot() {
+      try {
+        const backupRaw = localStorage.getItem(BACKUP_KEY);
+        if (!backupRaw) {
+          showToast('لا توجد نسخة احتياطية سابقة محفوظة للتراجع إليها حاليًا.', 'info');
+          return;
+        }
+        const parsed = JSON.parse(backupRaw);
+        if (parsed && Array.isArray(parsed.rooms) && Array.isArray(parsed.bookings)) {
+          state.rooms = parsed.rooms;
+          state.closures = Array.isArray(parsed.closures) ? parsed.closures : [];
+          state.bookings = parsed.bookings;
+          state.editingBookingId = null;
+          state.formError = null;
+          localStorage.setItem(STORAGE_KEY, backupRaw);
+          renderAll();
+          showToast('تمت استعادة النسخة الاحتياطية السابقة بنجاح.', 'success');
+        }
+      } catch (e) {
+        showToast('تعذر استعادة النسخة السابقة.', 'error');
+      }
+    }
+
+    /**
+     * 4. VALIDATION, TIME & CONFLICT HELPERS
+     */
+    function generateSlots(includeStart = true, includeEnd = true) {
+      const slots = [];
+      for (let mins = 450; mins <= 930; mins += 30) { // 07:30 (450) to 15:30 (930)
+        if (!includeStart && mins === 450) continue;
+        if (!includeEnd && mins === 930) continue;
+        slots.push(minutesToTime(mins));
+      }
+      return slots;
+    }
+
+    const START_TIMES = generateSlots(true, false);   // 07:30 .. 15:00
+    const END_TIMES = generateSlots(false, true);     // 08:00 .. 15:30
+    const WEEKLY_SLOTS = generateSlots(true, false);  // 16 slots of 30 mins
+
+    function timeToMinutes(t) {
+      if (!t || !t.includes(':')) return 0;
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    function minutesToTime(mins) {
+      const hh = String(Math.floor(mins / 60)).padStart(2, '0');
+      const mm = String(mins % 60).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    function formatTimeArabic(t) {
+      const [h, m] = t.split(':').map(Number);
+      const period = h < 12 ? 'ص' : 'م';
+      const displayH = h > 12 ? h - 12 : h;
+      return `${String(displayH).padStart(2, '0')}:${String(m).padStart(2, '0')} ${period}`;
+    }
+
+    function formatDateArabic(ymd) {
+      if (!ymd) return '';
+      const [y, m, d] = ymd.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+      return `${days[dt.getDay()]}، ${ymd}`;
+    }
+
+    function isWorkingDay(ymd) {
+      if (!ymd) return false;
+      const [y, m, d] = ymd.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      const day = dt.getDay();
+      return day >= 0 && day <= 4; // Sun (0) to Thu (4)
+    }
+
+    // Return only active (present) or upcoming (future) closures (endDate >= today)
+    function getPresentAndFutureClosures(roomId = null) {
+      const todayYMD = getTodayYMD();
+      return state.closures.filter(c => {
+        if (c.endDate < todayYMD) return false;
+        if (roomId && c.roomId !== roomId) return false;
+        return true;
+      });
+    }
+
+    function getRoomClosureForDate(roomId, dateStr) {
+      if (!roomId || !dateStr) return null;
+      const todayYMD = getTodayYMD();
+      if (dateStr < todayYMD) return null;
+      return state.closures.find(c =>
+        c.roomId === roomId &&
+        c.endDate >= todayYMD &&
+        dateStr >= c.startDate &&
+        dateStr <= c.endDate
+      ) || null;
+    }
+
+    function findConflictingBooking(roomId, date, startTime, endTime, excludeBookingId = null) {
+      const newStart = timeToMinutes(startTime);
+      const newEnd = timeToMinutes(endTime);
+
+      return state.bookings.find(b => {
+        if (excludeBookingId && b.id === excludeBookingId) return false;
+        if (b.roomId !== roomId || b.date !== date) return false;
+        if (b.status !== 'approved' && b.status !== 'pending') return false;
+
+        const exStart = timeToMinutes(b.startTime);
+        const exEnd = timeToMinutes(b.endTime);
+        return newStart < exEnd && newEnd > exStart;
+      }) || null;
+    }
+
+    function validateBookingPayload({ roomId, date, startTime, endTime, attendeesCount, purpose, excludeBookingId }) {
+      const room = state.rooms.find(r => r.id === roomId);
+      if (!room) return 'يرجى اختيار قاعة صحيحة.';
+
+      if (!date) return 'يرجى تحديد تاريخ الحجز.';
+      if (!isWorkingDay(date)) {
+        return 'عذرًا، الحجز متاح خلال أيام العمل الرسمية فقط (من الأحد إلى الخميس).';
+      }
+
+      const closure = getRoomClosureForDate(roomId, date);
+      if (closure) {
+        return `عذرًا، «${room.name}» مغلقة في هذا التاريخ (${closure.startDate} إلى ${closure.endDate}). السبب: ${closure.reason}.`;
+      }
+
+      const startMins = timeToMinutes(startTime);
+      const endMins = timeToMinutes(endTime);
+      if (startMins < 450 || endMins > 930) {
+        return 'يجب أن يقع وقت الحجز ضمن ساعات العمل الرسمية (من 7:30 صباحًا إلى 3:30 مساءً).';
+      }
+      if (endMins <= startMins) {
+        return 'يجب أن يكون وقت نهاية الحجز بعد وقت البداية.';
+      }
+      const duration = endMins - startMins;
+      if (duration < 30) {
+        return 'الحد الأدنى لمدة الحجز هو 30 دقيقة.';
+      }
+      if (duration > 240) {
+        if (!exceptionReason || exceptionReason.trim().length < 5) {
+          return 'الحجز يتجاوز 4 ساعات، ويلزم اعتماد الحالات الخاصة من المنسق. يرجى كتابة «رسالة استثناء» واضحة في الحقل المخصص أدناه قبل الإرسال.';
+        }
+      }
+
+      const count = Number(attendeesCount);
+      if (!count || count < 1 || !Number.isInteger(count)) {
+        return 'يرجى إدخال عدد حضور صحيح (شخص واحد على الأقل).';
+      }
+      if (count > room.capacity) {
+        return `عذرًا، عدد الحضور (${count}) يتجاوز السعة الاستيعابية لـ «${room.name}» والبالغة ${room.capacity} شخصًا.`;
+      }
+
+      if (!purpose || purpose.trim().length < 3) {
+        return 'يرجى إدخال الغرض من الحجز بشكل واضح.';
+      }
+
+      const conflict = findConflictingBooking(roomId, date, startTime, endTime, excludeBookingId);
+      if (conflict) {
+        const statusText = conflict.status === 'approved' ? 'حجز مؤكد' : 'طلب حجز قيد المراجعة';
+        return `تعارض في الموعد: القاعة محجوزة في هذه الفترة (${formatTimeArabic(conflict.startTime)} – ${formatTimeArabic(conflict.endTime)}) لوجود ${statusText} (حجز واحد فقط مسموح).`;
+      }
+
+      return null;
+    }
+
+    function ensureDefaultGrandHallClosure() {
+      const todayYMD = getTodayYMD();
+      const targetEndDate = '2027-02-22';
+      if (targetEndDate < todayYMD) return;
+
+      const grandRoom = state.rooms.find(r => r.id === 'room-1' || r.name === 'القاعة الكبرى');
+      if (!grandRoom) return;
+
+      const hasMatchingClosure = state.closures.some(c =>
+        c.roomId === grandRoom.id &&
+        c.endDate >= todayYMD &&
+        c.startDate <= todayYMD &&
+        c.endDate >= targetEndDate
+      );
+
+      if (!hasMatchingClosure) {
+        state.closures.push({
+          id: 'CLS-GRAND-2027',
+          roomId: grandRoom.id,
+          startDate: todayYMD,
+          endDate: targetEndDate,
+          reason: 'أعمال صيانة وتحديث الأنظمة الصوتية'
+        });
+      }
+    }
+
+    /**
+     * 5. SMART NATURAL LANGUAGE PARSER (AI ASSISTANT)
+     */
+    async function parseNaturalLanguageBooking() {
+      const inp = document.getElementById('ai-natural-input');
+      const text = (inp ? inp.value : state.aiPromptText).trim();
+      state.aiPromptText = text;
+
+      if (!text) {
+        state.aiFeedback = {
+          type: 'error',
+          text: 'يرجى كتابة وصف لطلب الحجز أولًا (مثل: أحتاج قاعة غدًا الساعة 9 لتدريب 12 موظفًا وفيها شاشة).'
+        };
+        renderMainViewport();
+        return;
+      }
+
+      state.aiLoading = true;
+      state.aiFeedback = null;
+      state.aiDraftCard = null;
+      renderMainViewport();
+
+      const todayYMD = getTodayYMD();
+      const roomsSummary = state.rooms.map(r => ({
+        id: r.id,
+        name: r.name,
+        capacity: r.capacity,
+        equipment: r.equipment
+      }));
+
+      const systemPrompt = `You are a helpful assistant that parses Arabic room booking requests for a government center.
+Today's date is ${todayYMD}. Working days are Sunday to Thursday, working hours are 07:30 to 15:30 in 30-minute increments.
+Available rooms: ${JSON.stringify(roomsSummary)}.
+Extract:
+- roomId: best matching room id from available rooms considering capacity and equipment (if unclear, pick smallest room that fits attendeesCount).
+- date: YYYY-MM-DD format (if relative like "غدًا" / tomorrow or a weekday name, compute relative to today ${todayYMD}; if unclear, pick next working day).
+- startTime: HH:MM (24-hour format between 07:30 and 15:00, rounded to 30 mins).
+- endTime: HH:MM (24-hour format between 08:00 and 15:30, typically 1 to 2 hours after startTime, rounded to 30 mins).
+- attendeesCount: integer >= 1 (default 10 if not mentioned).
+- purpose: short clear Arabic purpose summary.
+- understood: boolean (true if the request contains meaningful booking/room/time/meeting/training details, false if gibberish or unrelated).`;
+
+      let parsed = null;
+      try {
+        const apiKey = "";
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+        const payload = {
+          contents: [{ parts: [{ text: text }] }],
+          systemInstruction: {
+            parts: [{ text: systemPrompt }]
+          },
+          generationConfig: {
+            responseMimeType: "application/json",
+            responseSchema: {
+              type: "OBJECT",
+              properties: {
+                understood: { type: "BOOLEAN" },
+                roomId: { type: "STRING" },
+                date: { type: "STRING" },
+                startTime: { type: "STRING" },
+                endTime: { type: "STRING" },
+                attendeesCount: { type: "INTEGER" },
+                purpose: { type: "STRING" }
+              },
+              required: ["understood", "roomId", "date", "startTime", "endTime", "attendeesCount", "purpose"]
+            }
+          }
+        };
+
+        const response = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+
+        if (response.ok) {
+          const result = await response.json();
+          const rawJson = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (rawJson) {
+            const aiObj = JSON.parse(rawJson);
+            if (aiObj && aiObj.understood) {
+              const matchedRoom = state.rooms.find(r => r.id === aiObj.roomId) || state.rooms[0];
+              const safeStart = START_TIMES.includes(aiObj.startTime) ? aiObj.startTime : '09:00';
+              const safeEnd = END_TIMES.includes(aiObj.endTime) && timeToMinutes(aiObj.endTime) > timeToMinutes(safeStart)
+                ? aiObj.endTime
+                : minutesToTime(Math.min(930, timeToMinutes(safeStart) + 60));
+              parsed = {
+                room: matchedRoom,
+                date: aiObj.date || addDaysYMD(CURRENT_WEEK_SUNDAY, 1),
+                startTime: safeStart,
+                endTime: safeEnd,
+                attendees: Math.max(1, parseInt(aiObj.attendeesCount, 10) || 10),
+                purpose: (aiObj.purpose || text).slice(0, 100)
+              };
+            }
+          }
+        }
+      } catch (err) {
+        // Fallback silently to local Arabic parser below
+      }
+
+      if (!parsed) {
+        parsed = localArabicFallbackParser(text);
+      }
+
+      state.aiLoading = false;
+
+      if (!parsed || !parsed.room) {
+        state.aiFeedback = {
+          type: 'error',
+          text: 'لم أتمكن من فهم تفاصيل الطلب من الجملة المدخلة. يرجى توضيح الوقت أو عدد الحضور، أو تعبئة الحقول يدويًا أدناه.'
+        };
+        renderMainViewport();
+        return;
+      }
+
+      const resolved = resolveClosestAvailableSlot(
+        parsed.room.id,
+        parsed.date,
+        parsed.startTime,
+        60,
+        parsed.attendees
+      );
+
+      state.formRoomId = resolved.room.id;
+      state.formDate = resolved.date;
+      state.formStart = resolved.startTime;
+      state.formEnd = resolved.endTime;
+      state.formAttendees = parsed.attendees;
+      state.formPurpose = parsed.purpose;
+      state.formError = null;
+
+      state.aiDraftCard = {
+        roomId: resolved.room.id,
+        date: resolved.date,
+        startTime: resolved.startTime,
+        durationMins: resolved.durationMins,
+        attendees: parsed.attendees,
+        purpose: parsed.purpose,
+        adjustedNote: resolved.adjustedNote
+      };
+
+      state.aiFeedback = {
+        type: 'success',
+        text: `تمت تعبئة الخانات تلقائيًا بناءً على أقرب موعد متاح لـ «${resolved.room.name}». راجع البطاقة أدناه وعدّل المدة أو التاريخ ثم اضغط «موافق».`
+      };
+      renderMainViewport();
+    }
+
+    // Find closest available room & slot respecting closures and existing bookings
+    function resolveClosestAvailableSlot(preferredRoomId, preferredDate, preferredStart, durationMins, attendees) {
+      let candidateDate = preferredDate;
+      if (!isWorkingDay(candidateDate)) {
+        candidateDate = addDaysYMD(CURRENT_WEEK_SUNDAY, 1);
+      }
+
+      const clampedDur = Math.min(180, Math.max(60, durationMins || 60));
+      let startMins = timeToMinutes(preferredStart || '09:00');
+      if (startMins < 450) startMins = 450;
+      if (startMins + clampedDur > 930) startMins = 930 - clampedDur;
+
+      const sortedRooms = [
+        ...state.rooms.filter(r => r.id === preferredRoomId),
+        ...state.rooms.filter(r => r.id !== preferredRoomId && r.capacity >= attendees).sort((a, b) => a.capacity - b.capacity),
+        ...state.rooms.filter(r => r.id !== preferredRoomId && r.capacity < attendees)
+      ];
+
+      let adjustedNote = '';
+
+      for (const room of sortedRooms) {
+        const closure = getRoomClosureForDate(room.id, candidateDate);
+        if (closure) {
+          adjustedNote = `تم ترشيح «${room.name}» لأن القاعة المطلوبة مغلقة في هذا التاريخ (${closure.reason}).`;
+        }
+
+        // Try preferred start first, then step by 15 mins across working hours
+        const candidates = [startMins];
+        for (let m = 450; m + clampedDur <= 930; m += 15) {
+          if (m !== startMins) candidates.push(m);
+        }
+
+        for (const sMin of candidates) {
+          const sStr = minutesToTime(sMin);
+          const eStr = minutesToTime(sMin + clampedDur);
+          if (!closure && !findConflictingBooking(room.id, candidateDate, sStr, eStr, state.editingBookingId)) {
+            if (sMin !== startMins) {
+              adjustedNote = (adjustedNote ? adjustedNote + ' ' : '') + `تم اختيار أقرب وقت متاح (${formatTimeArabic(sStr)} – ${formatTimeArabic(eStr)}) لعدم توفر الوقت المطلوب بالكامل.`;
+            }
+            return {
+              room,
+              date: candidateDate,
+              startTime: sStr,
+              endTime: eStr,
+              durationMins: clampedDur,
+              adjustedNote
+            };
+          }
+        }
+      }
+
+      const fallbackRoom = state.rooms.find(r => r.id === preferredRoomId) || state.rooms[0];
+      const fStart = minutesToTime(startMins);
+      const fEnd = minutesToTime(startMins + clampedDur);
+      return {
+        room: fallbackRoom,
+        date: candidateDate,
+        startTime: fStart,
+        endTime: fEnd,
+        durationMins: clampedDur,
+        adjustedNote: 'يرجى مراجعة التاريخ أو الوقت في حال وجود تعارض.'
+      };
+    }
+
+    function updateAiDraftDuration(newDurationMins) {
+      if (!state.aiDraftCard) return;
+      const bounded = Math.min(180, Math.max(60, newDurationMins));
+      const startMins = timeToMinutes(state.aiDraftCard.startTime);
+      const validStart = Math.min(startMins, 930 - bounded);
+      state.aiDraftCard.startTime = minutesToTime(validStart);
+      state.aiDraftCard.durationMins = bounded;
+      state.formStart = state.aiDraftCard.startTime;
+      state.formEnd = minutesToTime(validStart + bounded);
+      renderMainViewport();
+    }
+
+    function stepAiDraftDuration(deltaMins) {
+      if (!state.aiDraftCard) return;
+      updateAiDraftDuration(state.aiDraftCard.durationMins + deltaMins);
+    }
+
+    function updateAiDraftDate(newDate) {
+      if (!state.aiDraftCard || !newDate) return;
+      state.aiDraftCard.date = newDate;
+      state.formDate = newDate;
+      renderMainViewport();
+    }
+
+    function updateAiDraftField(field, val) {
+      if (!state.aiDraftCard) return;
+      state.aiDraftCard[field] = val;
+      if (field === 'roomId') state.formRoomId = val;
+      if (field === 'attendees') state.formAttendees = Math.max(1, parseInt(val, 10) || 1);
+      if (field === 'startTime') {
+        state.aiDraftCard.startTime = val;
+        state.formStart = val;
+        const endMins = Math.min(930, timeToMinutes(val) + state.aiDraftCard.durationMins);
+        state.formEnd = minutesToTime(endMins);
+      }
+      renderMainViewport();
+    }
+
+    function confirmAiDraftBooking() {
+      if (!state.aiDraftCard) return;
+      const card = state.aiDraftCard;
+      const endTime = minutesToTime(Math.min(930, timeToMinutes(card.startTime) + card.durationMins));
+
+      const payload = {
+        roomId: card.roomId,
+        date: card.date,
+        startTime: card.startTime,
+        endTime,
+        attendeesCount: parseInt(card.attendees, 10),
+        purpose: card.purpose || state.aiPromptText || 'حجز قاعة عبر المساعد الذكي',
+        exceptionReason: '',
+        excludeBookingId: null
+      };
+
+      state.formRoomId = payload.roomId;
+      state.formDate = payload.date;
+      state.formStart = payload.startTime;
+      state.formEnd = payload.endTime;
+      state.formAttendees = payload.attendeesCount;
+      state.formPurpose = payload.purpose;
+
+      const err = validateBookingPayload(payload);
+      if (err) {
+        state.formError = err;
+        state.aiFeedback = { type: 'error', text: err };
+        renderMainViewport();
+        return;
+      }
+
+      const newId = 'BK-' + Math.floor(2011 + Math.random() * 7980);
+      const activeEmp = getActiveEmployee();
+      state.bookings.unshift({
+        id: newId,
+        roomId: payload.roomId,
+        date: payload.date,
+        startTime: payload.startTime,
+        endTime: payload.endTime,
+        attendeesCount: payload.attendeesCount,
+        purpose: payload.purpose,
+        isException: false,
+        exceptionReason: null,
+        employeeId: activeEmp ? activeEmp.id : 'admin-01',
+        employeeName: activeEmp ? activeEmp.name : 'منسق القاعات (حجز مباشر)',
+        department: activeEmp ? activeEmp.department : 'إدارة المرافق والتدريب',
+        status: 'pending',
+        rejectionReason: null
+      });
+
+      saveAppData(true);
+      state.aiDraftCard = null;
+      state.aiPromptText = '';
+      state.aiFeedback = null;
+      state.formError = null;
+      state.activeTab = state.role === 'admin' ? 'admin' : 'my-bookings';
+      renderAll();
+      showToast('تمت الموافقة واعتماد طلب الحجز بنجاح! حالته الآن «قيد المراجعة».', 'success');
+    }
+
+    // Offline graceful fallback parser for Arabic sentences
+    function localArabicFallbackParser(text) {
+      const hasBookingKeywords = /(قاعة|حجز|اجتماع|تدريب|ورشة|موظف|شخص|غدا|غدًا|اليوم|الأحد|الاثنين|الثلاثاء|الأربعاء|الخميس|الساعة|\d+)/.test(text);
+      if (!hasBookingKeywords || text.length < 5) return null;
+
+      // Extract attendees
+      let attendees = 10;
+      const attMatch = text.match(/(\d+)\s*(موظف|موظفًا|شخص|شخصًا|متدرب|حاضر)/);
+      if (attMatch) attendees = parseInt(attMatch[1], 10);
+
+      // Extract hour
+      let startTime = '09:00';
+      let endTime = '11:00';
+      const timeMatch = text.match(/(?:الساعة|ساعة|من)\s*(\d{1,2})(?::(\d{2}))?/);
+      if (timeMatch) {
+        let h = parseInt(timeMatch[1], 10);
+        const m = timeMatch[2] === '30' ? '30' : '00';
+        if (h >= 1 && h <= 3) h += 12; // 1 PM - 3 PM
+        if (h >= 7 && h <= 14) {
+          startTime = `${String(h).padStart(2, '0')}:${m}`;
+          const endMins = Math.min(930, timeToMinutes(startTime) + 120);
+          endTime = minutesToTime(endMins);
+        }
+      }
+
+      // Extract date
+      let date = addDaysYMD(CURRENT_WEEK_SUNDAY, 1);
+      if (text.includes('غد') || text.includes('بكر')) {
+        const tmr = new Date();
+        tmr.setDate(tmr.getDate() + 1);
+        date = formatDateYMD(tmr);
+      } else if (text.includes('الأحد')) date = CURRENT_WEEK_SUNDAY;
+      else if (text.includes('الاثنين')) date = addDaysYMD(CURRENT_WEEK_SUNDAY, 1);
+      else if (text.includes('الثلاثاء')) date = addDaysYMD(CURRENT_WEEK_SUNDAY, 2);
+      else if (text.includes('الأربعاء')) date = addDaysYMD(CURRENT_WEEK_SUNDAY, 3);
+      else if (text.includes('الخميس')) date = addDaysYMD(CURRENT_WEEK_SUNDAY, 4);
+
+      // Match equipment
+      const wantsScreen = text.includes('شاشة');
+      const wantsProjector = text.includes('بروجيكتور');
+      const wantsAudio = text.includes('صوت');
+      const wantsBoard = text.includes('سبورة');
+
+      const matchingRooms = state.rooms
+        .filter(r => r.capacity >= attendees)
+        .sort((a, b) => a.capacity - b.capacity);
+
+      let chosenRoom = matchingRooms.find(r => {
+        if (wantsProjector && !r.equipment.some(e => e.includes('بروجيكتور'))) return false;
+        if (wantsAudio && !r.equipment.some(e => e.includes('صوتي'))) return false;
+        if (wantsBoard && !r.equipment.some(e => e.includes('سبورة'))) return false;
+        if (wantsScreen && !r.equipment.some(e => e.includes('شاشة'))) return false;
+        return true;
+      }) || matchingRooms[0] || state.rooms[0];
+
+      return {
+        room: chosenRoom,
+        date,
+        startTime,
+        endTime,
+        attendees,
+        purpose: text.slice(0, 80)
+      };
+    }
+
+    /**
+     * 6. NAVIGATION & ROLE ACTIONS
+     */
+    function setRole(newRole) {
+      state.role = newRole;
+      state.editingBookingId = null;
+      state.formError = null;
+      if (newRole === 'admin') {
+        state.activeTab = 'admin';
+      } else if (state.activeTab === 'admin') {
+        state.activeTab = 'rooms';
+      }
+      renderAll();
+    }
+
+    function setTab(tabId) {
+      if (tabId !== 'book') {
+        state.editingBookingId = null;
+        state.formError = null;
+      }
+      state.activeTab = tabId;
+      renderAll();
+    }
+
+    function selectWeeklyRoom(roomId) {
+      state.selectedRoomIdForWeek = roomId;
+      renderMainViewport();
+    }
+
+    function shiftWeek(offsetWeeks) {
+      state.weekStartSunday = addDaysYMD(state.weekStartSunday, offsetWeeks * 7);
+      renderMainViewport();
+    }
+
+    function jumpToWeek(sundayYMD) {
+      state.weekStartSunday = sundayYMD;
+      renderMainViewport();
+    }
+
+    function startBookingFromSlot(roomId, dateStr, startTime) {
+      const closure = getRoomClosureForDate(roomId, dateStr);
+      if (closure) {
+        showToast(`لا يمكن الحجز: القاعة مغلقة (${closure.reason}).`, 'error');
+        return;
+      }
+      state.editingBookingId = null;
+      state.formRoomId = roomId;
+      state.formDate = dateStr;
+      state.formStart = startTime || '09:00';
+      const endMins = Math.min(930, timeToMinutes(state.formStart) + 60);
+      state.formEnd = minutesToTime(endMins);
+      const room = state.rooms.find(r => r.id === roomId);
+      state.formAttendees = Math.min(10, room ? room.capacity : 10);
+      state.formPurpose = '';
+      state.formError = null;
+      state.aiFeedback = null;
+      state.activeTab = 'book';
+      renderAll();
+    }
+
+    function startEditBooking(bookingId) {
+      const bk = state.bookings.find(b => b.id === bookingId);
+      if (!bk) return;
+      const activeEmp = getActiveEmployee();
+      if (isEmployeeRole() && (!activeEmp || bk.employeeId !== activeEmp.id)) {
+        showToast('لا تملك صلاحية تعديل حجوزات الموظفين الآخرين.', 'error');
+        return;
+      }
+      state.editingBookingId = bk.id;
+      state.formRoomId = bk.roomId;
+      state.formDate = bk.date;
+      state.formStart = bk.startTime;
+      state.formEnd = bk.endTime;
+      state.formAttendees = bk.attendeesCount;
+      state.formPurpose = bk.purpose;
+      state.formExceptionReason = bk.exceptionReason || '';
+      state.formError = null;
+      state.aiFeedback = null;
+      state.activeTab = 'book';
+      renderAll();
+    }
+
+    function handleBookingSubmit(e) {
+      e.preventDefault();
+
+      const payload = {
+        roomId: document.getElementById('inp-room').value,
+        date: document.getElementById('inp-date').value,
+        startTime: document.getElementById('inp-start').value,
+        endTime: document.getElementById('inp-end').value,
+        attendeesCount: parseInt(document.getElementById('inp-attendees').value, 10),
+        purpose: document.getElementById('inp-purpose').value.trim(),
+        exceptionReason: (document.getElementById('inp-exception')?.value || '').trim(),
+        excludeBookingId: state.editingBookingId
+      };
+
+      const durationMins = timeToMinutes(payload.endTime) - timeToMinutes(payload.startTime);
+      const isOver4Hours = durationMins > 240;
+
+      state.formRoomId = payload.roomId;
+      state.formDate = payload.date;
+      state.formStart = payload.startTime;
+      state.formEnd = payload.endTime;
+      state.formAttendees = payload.attendeesCount || 1;
+      state.formPurpose = payload.purpose;
+      state.formExceptionReason = isOver4Hours ? payload.exceptionReason : '';
+
+      const err = validateBookingPayload(payload);
+      if (err) {
+        state.formError = err;
+        renderMainViewport();
+        return;
+      }
+
+      state.formError = null;
+
+      if (state.editingBookingId) {
+        const idx = state.bookings.findIndex(b => b.id === state.editingBookingId);
+        if (idx !== -1) {
+          const prev = state.bookings[idx];
+          const nextStatus = isEmployeeRole() ? 'pending' : prev.status;
+          const nextReason = isEmployeeRole() ? null : prev.rejectionReason;
+          state.bookings[idx] = {
+            ...prev,
+            roomId: payload.roomId,
+            date: payload.date,
+            startTime: payload.startTime,
+            endTime: payload.endTime,
+            attendeesCount: payload.attendeesCount,
+            purpose: payload.purpose,
+            isException: isOver4Hours,
+            exceptionReason: isOver4Hours ? payload.exceptionReason : null,
+            status: nextStatus,
+            rejectionReason: nextReason
+          };
+          saveAppData(true);
+          state.editingBookingId = null;
+          state.formExceptionReason = '';
+          state.activeTab = state.role === 'admin' ? 'admin' : 'my-bookings';
+          renderAll();
+          showToast(
+            isEmployeeRole()
+              ? 'تم حفظ التعديلات وإعادة الطلب إلى حالة «قيد المراجعة».'
+              : 'تم تحديث بيانات الحجز بنجاح.',
+            'success'
+          );
+        }
+      } else {
+        const newId = 'BK-' + Math.floor(2011 + Math.random() * 7980);
+        const activeEmp = getActiveEmployee();
+        state.bookings.unshift({
+          id: newId,
+          roomId: payload.roomId,
+          date: payload.date,
+          startTime: payload.startTime,
+          endTime: payload.endTime,
+          attendeesCount: payload.attendeesCount,
+          purpose: payload.purpose,
+          isException: isOver4Hours,
+          exceptionReason: isOver4Hours ? payload.exceptionReason : null,
+          employeeId: activeEmp ? activeEmp.id : 'admin-01',
+          employeeName: activeEmp ? activeEmp.name : 'منسق القاعات (حجز مباشر)',
+          department: activeEmp ? activeEmp.department : 'إدارة المرافق والتدريب',
+          status: 'pending',
+          rejectionReason: null
+        });
+        saveAppData(true);
+        state.formExceptionReason = '';
+        state.activeTab = state.role === 'admin' ? 'admin' : 'my-bookings';
+        renderAll();
+        showToast(
+          isOver4Hours
+            ? 'تم إرسال طلب الحجز الاستثنائي (يتجاوز 4 ساعات) للمنسق لاعتماده.'
+            : 'تم إرسال طلب الحجز بنجاح! حالته الآن «قيد المراجعة» وتم حجز الفترة مؤقتًا.',
+          'success'
+        );
+      }
+    }
+
+    /**
+     * 7. COORDINATOR ACTIONS (APPROVE, REJECT, CLOSE ROOM, ADD ROOM)
+     */
+    function approveBooking(bookingId) {
+      if (state.role !== 'admin') return;
+      const bk = state.bookings.find(b => b.id === bookingId);
+      if (!bk) return;
+
+      const closure = getRoomClosureForDate(bk.roomId, bk.date);
+      if (closure) {
+        showToast(`لا يمكن الموافقة: القاعة مغلقة في هذا التاريخ (${closure.reason}).`, 'error');
+        return;
+      }
+
+      const conflict = findConflictingBooking(bk.roomId, bk.date, bk.startTime, bk.endTime, bk.id);
+      if (conflict) {
+        showToast('لا يمكن الموافقة لوجود حجز متعارض في الفترة نفسها.', 'error');
+        return;
+      }
+
+      bk.status = 'approved';
+      bk.rejectionReason = null;
+      saveAppData(true);
+      renderAll();
+      showToast(`تمت الموافقة على الطلب (${bk.id}) وتأكيد الحجز.`, 'success');
+    }
+
+    function openRejectModal(bookingId) {
+      const bk = state.bookings.find(b => b.id === bookingId);
+      if (!bk) return;
+
+      document.getElementById('modal-box').innerHTML = `
+        <div class="flex items-start justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+              <i class="ph ph-x-circle text-xl"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">رفض طلب الحجز (${bk.id})</h3>
+              <p class="text-xs text-slate-500">مقدم الطلب: ${bk.employeeName}</p>
+            </div>
+          </div>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 p-1"><i class="ph ph-x text-lg"></i></button>
+        </div>
+        <p class="text-xs text-slate-600 bg-slate-50 p-3 rounded-xl border border-slate-200 mb-3">
+          عند الرفض ستُتاح الفترة الزمنية للقاعة مجددًا، وسيظهر سبب الرفض للموظف صاحب الطلب.
+        </p>
+        <div class="mb-4">
+          <label class="block text-xs font-bold text-slate-800 mb-1.5">سبب الرفض <span class="text-rose-600">* (إلزامي)</span></label>
+          <textarea id="reject-reason-txt" rows="3" oninput="document.getElementById('btn-confirm-reject').disabled = this.value.trim().length === 0"
+            placeholder="اكتب سبب رفض الطلب بوضوح..."
+            class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500"></textarea>
+        </div>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">تراجع</button>
+          <button id="btn-confirm-reject" disabled onclick="confirmRejectBooking('${bk.id}')"
+            class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 text-white disabled:opacity-40 hover:bg-rose-700">
+            تأكيد الرفض
+          </button>
+        </div>
+      `;
+      openModal();
+    }
+
+    function confirmRejectBooking(bookingId) {
+      const reason = document.getElementById('reject-reason-txt')?.value.trim();
+      if (!reason) return;
+      const bk = state.bookings.find(b => b.id === bookingId);
+      if (bk) {
+        bk.status = 'rejected';
+        bk.rejectionReason = reason;
+        saveAppData(true);
+        closeModal();
+        renderAll();
+        showToast(`تم رفض الطلب (${bk.id}) وإتاحة الموعد مجددًا.`, 'info');
+      }
+    }
+
+    // Modal: Close a Room (إغلاق قاعة)
+    function openCloseRoomModal() {
+      document.getElementById('modal-box').innerHTML = `
+        <div class="flex items-start justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+              <i class="ph ph-lock-key text-xl"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">إغلاق قاعة لفترة محددة</h3>
+              <p class="text-xs text-slate-500">تظهر القاعة مغلقة للموظفين مع عرض السبب ويُمنع الحجز خلالها</p>
+            </div>
+          </div>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 p-1"><i class="ph ph-x text-lg"></i></button>
+        </div>
+
+        <div id="close-room-error" class="hidden mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-bold"></div>
+
+        <form onsubmit="handleCloseRoomSubmit(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-xs font-bold text-slate-800 mb-1">القاعة المراد إغلاقها *</label>
+            <select id="cls-room" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white">
+              ${state.rooms.map(r => `<option value="${r.id}">${r.name} (السعة: ${r.capacity})</option>`).join('')}
+            </select>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1">من تاريخ *</label>
+              <input id="cls-start" type="date" required value="${CURRENT_WEEK_SUNDAY}"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-800 mb-1">إلى تاريخ *</label>
+              <input id="cls-end" type="date" required value="${addDaysYMD(CURRENT_WEEK_SUNDAY, 2)}"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-800 mb-1">سبب الإغلاق (يظهر للموظفين) *</label>
+            <input id="cls-reason" type="text" required placeholder="مثال: أعمال صيانة، تجهيز فعالية رسمية..."
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">إلغاء</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white">تأكيد إغلاق القاعة</button>
+          </div>
+        </form>
+      `;
+      openModal();
+    }
+
+    function handleCloseRoomSubmit(e) {
+      e.preventDefault();
+      const roomId = document.getElementById('cls-room').value;
+      const startDate = document.getElementById('cls-start').value;
+      const endDate = document.getElementById('cls-end').value;
+      const reason = document.getElementById('cls-reason').value.trim();
+      const errEl = document.getElementById('close-room-error');
+      const todayYMD = getTodayYMD();
+
+      if (!startDate || !endDate || endDate < startDate) {
+        errEl.textContent = 'يرجى التأكد من أن تاريخ نهاية الإغلاق يساوي أو يلي تاريخ البداية.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (endDate < todayYMD) {
+        errEl.textContent = 'لا يمكن تسجيل إغلاق في تاريخ سابق؛ يجب أن تكون فترة الإغلاق في الحاضر أو المستقبل.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!reason) {
+        errEl.textContent = 'يرجى كتابة سبب الإغلاق.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      state.closures.push({
+        id: 'CLS-' + Math.floor(102 + Math.random() * 890),
+        roomId,
+        startDate,
+        endDate,
+        reason
+      });
+      saveAppData(true);
+      closeModal();
+      renderAll();
+      showToast('تم تسجيل إغلاق القاعة بنجاح، وستظهر غير متاحة للموظفين خلال الفترة المحددة.', 'success');
+    }
+
+    function removeClosure(closureId) {
+      state.closures = state.closures.filter(c => c.id !== closureId);
+      saveAppData(true);
+      renderAll();
+      showToast('تم إلغاء الإغلاق وإعادة إتاحة القاعة للحجز.', 'info');
+    }
+
+    // Modal: Add New Room (إضافة قاعة جديدة)
+    function openAddRoomModal() {
+      document.getElementById('modal-box').innerHTML = `
+        <div class="flex items-start justify-between gap-2 mb-4">
+          <div class="flex items-center gap-2.5">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-[#0F5132] flex items-center justify-center">
+              <i class="ph ph-plus-square text-xl"></i>
+            </div>
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">إضافة قاعة جديدة</h3>
+              <p class="text-xs text-slate-500">أدخل بيانات القاعة الجديدة لتضاف فورًا لقائمة القاعات والجدول الأسبوعي</p>
+            </div>
+          </div>
+          <button onclick="closeModal()" class="text-slate-400 hover:text-slate-700 p-1"><i class="ph ph-x text-lg"></i></button>
+        </div>
+
+        <div id="add-room-error" class="hidden mb-3 p-2.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-800 text-xs font-bold"></div>
+
+        <form onsubmit="handleAddRoomSubmit(event)" class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-800 mb-1">اسم القاعة *</label>
+            <input id="new-room-name" type="text" required placeholder="مثال: قاعة التدريب الثالثة"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-800 mb-1">السعة الاستيعابية (عدد الأشخاص) *</label>
+            <input id="new-room-capacity" type="number" min="2" max="500" required value="25"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-800 mb-1.5">التجهيزات المتوفرة في القاعة *</label>
+            <div class="grid grid-cols-2 gap-2">
+              ${AVAILABLE_EQUIPMENT_OPTIONS.map((eq, i) => `
+                <label class="flex items-center gap-2 p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-white cursor-pointer text-xs font-semibold">
+                  <input type="checkbox" name="new-room-eq" value="${eq}" ${i < 2 ? 'checked' : ''} class="rounded text-emerald-700" />
+                  <span>${eq}</span>
+                </label>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-2 pt-2">
+            <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">إلغاء</button>
+            <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0F5132] hover:bg-[#064E3B] text-white">حفظ وإضافة القاعة</button>
+          </div>
+        </form>
+      `;
+      openModal();
+    }
+
+    function handleAddRoomSubmit(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-room-name').value.trim();
+      const capacity = parseInt(document.getElementById('new-room-capacity').value, 10);
+      const checkedEq = Array.from(document.querySelectorAll('input[name="new-room-eq"]:checked')).map(el => el.value);
+      const errEl = document.getElementById('add-room-error');
+
+      if (name.length < 3) {
+        errEl.textContent = 'يرجى إدخال اسم واضح للقاعة (3 أحرف على الأقل).';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (!capacity || capacity < 1) {
+        errEl.textContent = 'يرجى إدخال سعة استيعابية صحيحة.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+      if (checkedEq.length === 0) {
+        errEl.textContent = 'يرجى اختيار تجهيز واحد على الأقل للقاعة.';
+        errEl.classList.remove('hidden');
+        return;
+      }
+
+      const newRoom = {
+        id: 'room-' + (state.rooms.length + 1) + '-' + Math.floor(10 + Math.random() * 89),
+        name,
+        capacity,
+        equipment: checkedEq
+      };
+
+      state.rooms.push(newRoom);
+      saveAppData(true);
+      closeModal();
+      renderAll();
+      showToast(`تمت إضافة «${name}» (بسعة ${capacity} شخصًا) بنجاح وأصبحت متاحة للحجز.`, 'success');
+    }
+
+    function openCancelConfirmModal(bookingId) {
+      const bk = state.bookings.find(b => b.id === bookingId);
+      if (!bk) return;
+      const activeEmp = getActiveEmployee();
+      if (isEmployeeRole() && (!activeEmp || bk.employeeId !== activeEmp.id)) {
+        showToast('لا تملك صلاحية إلغاء حجوزات الموظفين الآخرين.', 'error');
+        return;
+      }
+      const room = state.rooms.find(r => r.id === bk.roomId);
+
+      document.getElementById('modal-box').innerHTML = `
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center">
+            <i class="ph ph-trash text-xl"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">تأكيد إلغاء الحجز (${bk.id})</h3>
+            <p class="text-xs text-slate-500">${room ? room.name : ''}</p>
+          </div>
+        </div>
+        <p class="text-sm text-slate-700 mb-4">
+          هل أنت متأكد من إلغاء الحجز بتاريخ <strong>${bk.date}</strong> (${formatTimeArabic(bk.startTime)} – ${formatTimeArabic(bk.endTime)})؟
+        </p>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">تراجع</button>
+          <button onclick="confirmCancelBooking('${bk.id}')" class="px-4 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white">نعم، إلغاء الحجز</button>
+        </div>
+      `;
+      openModal();
+    }
+
+    function confirmCancelBooking(bookingId) {
+      state.bookings = state.bookings.filter(b => b.id !== bookingId);
+      saveAppData(true);
+      closeModal();
+      renderAll();
+      showToast('تم إلغاء الحجز وإتاحة الموعد مجددًا.', 'info');
+    }
+
+    function openResetModal() {
+      document.getElementById('modal-box').innerHTML = `
+        <div class="flex items-center gap-3 mb-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center">
+            <i class="ph ph-arrow-counter-clockwise text-xl"></i>
+          </div>
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">إعادة ضبط البيانات التجريبية</h3>
+            <p class="text-xs text-slate-500">استعادة القاعات الخمس والحجوزات العشرة وإغلاق القاعة الكبرى (27–29 أكتوبر)</p>
+          </div>
+        </div>
+        <p class="text-sm text-slate-600 mb-4">
+          سيؤدي ذلك إلى استعادة الحالة الافتراضية الكاملة للعرض التجريبي. هل تود المتابعة؟
+        </p>
+        <div class="flex justify-end gap-2">
+          <button onclick="closeModal()" class="px-4 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">إلغاء</button>
+          <button onclick="executeResetDemo()" class="px-4 py-2 rounded-xl text-xs font-bold bg-[#0F5132] text-white">نعم، استعادة البيانات</button>
+        </div>
+      `;
+      openModal();
+    }
+
+    function executeResetDemo() {
+      const seed = createSeedData();
+      state.rooms = seed.rooms;
+      state.closures = seed.closures;
+      state.bookings = seed.bookings;
+      ensureDefaultGrandHallClosure();
+      saveAppData(false);
+    }
+
+    function openModal() {
+      const el = document.getElementById('modal-backdrop');
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+    }
+
+    function closeModal() {
+      const el = document.getElementById('modal-backdrop');
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function showToast(msg, type = 'success') {
+      const area = document.getElementById('toast-area');
+      const map = {
+        success: 'bg-emerald-50 border-emerald-300 text-emerald-950',
+        error: 'bg-rose-50 border-rose-300 text-rose-950',
+        info: 'bg-amber-50 border-amber-300 text-amber-950'
+      };
+      area.innerHTML = `
+        <div class="flex items-center justify-between gap-3 px-4 py-3 rounded-xl border ${map[type] || map.info} shadow-xs fade-in">
+          <span class="text-xs sm:text-sm font-bold">${msg}</span>
+          <button onclick="this.parentElement.remove()" class="text-slate-500 hover:text-slate-800"><i class="ph ph-x"></i></button>
+        </div>
+      `;
+    }
+
+    /**
+     * 8. UI RENDERING FUNCTIONS
+     */
+    function renderAll() {
+      updateHeaderRoleUI();
+      renderNavTabs();
+      renderMainViewport();
+    }
+
+    function updateHeaderRoleUI() {
+      const emp1Btn = document.getElementById('btn-role-emp-01');
+      const emp2Btn = document.getElementById('btn-role-emp-02');
+      const admBtn = document.getElementById('btn-role-admin');
+      const sub = document.getElementById('role-subtitle');
+
+      const activeClass = 'px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-[#C59B27] text-slate-950 shadow-xs transition flex items-center gap-1';
+      const inactiveClass = 'px-2.5 py-1.5 rounded-lg text-xs font-semibold text-emerald-100 hover:text-white transition flex items-center gap-1';
+
+      emp1Btn.className = state.role === 'emp-01' ? activeClass : inactiveClass;
+      emp2Btn.className = state.role === 'emp-02' ? activeClass : inactiveClass;
+      admBtn.className = state.role === 'admin' ? activeClass : inactiveClass;
+
+      const activeEmp = getActiveEmployee();
+      if (activeEmp) {
+        sub.textContent = `المستخدم الحالي: ${activeEmp.name} — ${activeEmp.department}`;
+      } else {
+        sub.textContent = 'وضع الإدارة: منسق / مسؤول إدارة القاعات (صلاحيات كاملة)';
+      }
+    }
+
+    function renderNavTabs() {
+      const activeEmp = getActiveEmployee();
+      const myCount = activeEmp ? state.bookings.filter(b => b.employeeId === activeEmp.id).length : 0;
+      const pendingCount = state.bookings.filter(b => b.status === 'pending').length;
+
+      const tabs = [
+        { id: 'rooms', label: 'استعراض القاعات والجدول الأسبوعي', icon: 'ph-calendar' },
+        { id: 'book', label: state.editingBookingId ? 'تعديل حجز' : 'طلب حجز (ذكي / يدوي)', icon: 'ph-sparkle' }
+      ];
+
+      if (isEmployeeRole()) {
+        tabs.push({ id: 'my-bookings', label: 'حجوزاتي', icon: 'ph-list-checks', badge: myCount });
+      } else {
+        tabs.push({ id: 'admin', label: 'لوحة المنسق', icon: 'ph-sliders-horizontal', badge: pendingCount, highlight: pendingCount > 0 });
+      }
+
+      document.getElementById('nav-tabs').innerHTML = tabs.map(t => `
+        <button onclick="setTab('${t.id}')"
+          class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-1.5 ${
+            state.activeTab === t.id
+              ? 'bg-white text-[#064E3B] shadow-xs'
+              : 'text-emerald-100 hover:bg-white/10'
+          }">
+          <i class="ph ${t.icon} text-base"></i>
+          <span>${t.label}</span>
+          ${typeof t.badge !== 'undefined' ? `
+            <span class="px-1.5 py-0.5 text-[11px] rounded-full font-extrabold ${
+              t.highlight ? 'bg-[#C59B27] text-slate-950' : 'bg-black/15 text-current'
+            }">${t.badge}</span>
+          ` : ''}
+        </button>
+      `).join('');
+    }
+
+    function renderMainViewport() {
+      const vp = document.getElementById('main-viewport');
+      vp.classList.remove('fade-in');
+      void vp.offsetWidth;
+      vp.classList.add('fade-in');
+
+      if (state.activeTab === 'rooms') {
+        vp.innerHTML = renderRoomsAndWeeklyScheduleScreen();
+      } else if (state.activeTab === 'book') {
+        vp.innerHTML = renderBookingFormScreen();
+      } else if (state.activeTab === 'my-bookings') {
+        vp.innerHTML = renderMyBookingsScreen();
+      } else if (state.activeTab === 'admin') {
+        vp.innerHTML = renderAdminDashboardScreen();
+      }
+    }
+
+    /**
+     * SCREEN 1: ROOMS LIST + WEEKLY SCHEDULE (SUN–THU, TWO DISTINCT COLORS)
+     */
+    function renderRoomsAndWeeklyScheduleScreen() {
+      const selectedRoom = state.rooms.find(r => r.id === state.selectedRoomIdForWeek) || state.rooms[0];
+
+      // Build Sunday..Thursday dates for state.weekStartSunday
+      const dayNames = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس'];
+      const weekDays = dayNames.map((name, idx) => ({
+        name,
+        date: addDaysYMD(state.weekStartSunday, idx)
+      }));
+
+      return `
+        <div class="space-y-6">
+          <!-- Rooms Cards Grid -->
+          <div>
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+              <div>
+                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">القاعات المتاحة في المركز (${state.rooms.length} قاعات)</h2>
+                <p class="text-xs text-slate-500">اختر أي قاعة لاستعراض جدولها الأسبوعي من الأحد إلى الخميس أو ابدأ الحجز مباشرة.</p>
+              </div>
+              <button onclick="startBookingFromSlot('${selectedRoom.id}', '${weekDays[1].date}', '09:00')"
+                class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#0F5132] hover:bg-[#064E3B] text-white shadow-xs transition flex items-center gap-1.5 self-start">
+                <i class="ph ph-plus-circle text-base"></i>
+                <span>طلب حجز جديد</span>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              ${state.rooms.map(room => {
+                const isSelected = room.id === selectedRoom.id;
+                const roomClosures = getPresentAndFutureClosures(room.id);
+
+                return `
+                  <div onclick="selectWeeklyRoom('${room.id}')"
+                    class="cursor-pointer rounded-2xl p-4 transition border-2 flex flex-col justify-between ${
+                      isSelected
+                        ? 'bg-white border-[#0F5132] shadow-md ring-2 ring-[#0F5132]/15'
+                        : 'bg-white border-slate-200 hover:border-[#0F5132]/50'
+                    }">
+                    <div>
+                      <div class="flex items-start justify-between gap-2 mb-2">
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900">${room.name}</h3>
+                        <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 text-[#0F5132] border border-emerald-200 shrink-0">
+                          السعة: ${room.capacity} شخصًا
+                        </span>
+                      </div>
+
+                      <!-- Equipment tags -->
+                      <div class="flex flex-wrap gap-1.5 my-2.5">
+                        ${room.equipment.map(eq => `
+                          <span class="text-[11px] px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${eq}</span>
+                        `).join('')}
+                      </div>
+
+                      <!-- Active Closures Notice on Room Card -->
+                      ${roomClosures.map(cls => `
+                        <div class="mt-2 p-2.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-[11px]">
+                          <div class="font-extrabold flex items-center gap-1">
+                            <i class="ph ph-lock-simple text-rose-600"></i>
+                            <span>مغلقة من ${cls.startDate} إلى ${cls.endDate}</span>
+                          </div>
+                          <div class="mt-0.5">السبب: ${cls.reason}</div>
+                        </div>
+                      `).join('')}
+                    </div>
+
+                    <div class="mt-3 pt-2.5 border-t border-slate-100 flex items-center justify-between text-xs">
+                      <span class="${isSelected ? 'font-extrabold text-[#0F5132]' : 'text-slate-500'}">
+                        ${isSelected ? '✓ معروضة في الجدول الأسبوعي أدناه' : 'اضغط لعرض الجدول الأسبوعي'}
+                      </span>
+                      <button type="button" onclick="event.stopPropagation(); startBookingFromSlot('${room.id}', '${weekDays[0].date}', '09:00')"
+                        class="px-2.5 py-1 rounded-lg font-bold bg-[#0F5132]/10 hover:bg-[#0F5132] text-[#0F5132] hover:text-white transition">
+                        احجز
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Weekly Schedule Grid for Selected Room (Sunday to Thursday) -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="p-4 sm:p-5 bg-slate-50 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="w-3 h-3 rounded-full bg-[#0F5132]"></span>
+                  <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
+                    الجدول الأسبوعي: ${selectedRoom.name} (السعة: ${selectedRoom.capacity} شخصًا)
+                  </h3>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  اضغط على أي فترة خضراء متاحة لبدء حجزها مباشرة.
+                </p>
+              </div>
+
+              <!-- Week Navigation & Two-Color Legend -->
+              <div class="flex flex-wrap items-center gap-2">
+                <!-- Legend: Two distinct colors -->
+                <div class="flex items-center gap-3 bg-white px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold">
+                  <span class="flex items-center gap-1.5 text-emerald-800">
+                    <span class="w-3.5 h-3.5 rounded-sm bg-emerald-100 border border-emerald-400 inline-block"></span>
+                    متاح للحجز
+                  </span>
+                  <span class="flex items-center gap-1.5 text-rose-800">
+                    <span class="w-3.5 h-3.5 rounded-sm bg-rose-100 border border-rose-400 inline-block"></span>
+                    محجوز / غير متاح
+                  </span>
+                </div>
+
+                <!-- Week Controls -->
+                <div class="flex items-center gap-1 bg-white p-1 rounded-xl border border-slate-200 text-xs font-bold">
+                  <button onclick="shiftWeek(-1)" class="px-2.5 py-1 rounded-lg hover:bg-slate-100 text-slate-700" title="الأسبوع السابق">
+                    <i class="ph ph-caret-right"></i> السابق
+                  </button>
+                  <button onclick="jumpToWeek('${CURRENT_WEEK_SUNDAY}')" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-[#0F5132]">
+                    الأسبوع الحالي
+                  </button>
+                  <button onclick="jumpToWeek('2027-02-21')" class="px-2.5 py-1 rounded-lg bg-amber-50 text-amber-900 border border-amber-200" title="الانتقال لأسبوع نهاية إغلاق القاعة الكبرى">
+                    أسبوع 22 فبراير 2027
+                  </button>
+                  <button onclick="shiftWeek(1)" class="px-2.5 py-1 rounded-lg hover:bg-slate-100 text-slate-700" title="الأسبوع التالي">
+                    التالي <i class="ph ph-caret-left"></i>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Responsive Weekly Grid Table -->
+            <div class="overflow-x-auto">
+              <table class="w-full text-center border-collapse min-w-[720px]">
+                <thead>
+                  <tr class="bg-slate-100 border-b border-slate-200 text-xs font-extrabold text-slate-800">
+                    <th class="py-3 px-3 w-28 border-l border-slate-200 bg-slate-100">الفترة الزمنية</th>
+                    ${weekDays.map(d => {
+                      const cls = getRoomClosureForDate(selectedRoom.id, d.date);
+                      return `
+                        <th class="py-2.5 px-2 border-l border-slate-200 ${cls ? 'bg-rose-50/80' : ''}">
+                          <div class="text-sm font-extrabold text-slate-900">${d.name}</div>
+                          <div class="text-[11px] font-medium text-slate-500">${d.date}</div>
+                          ${cls ? `<div class="mt-1 inline-block px-2 py-0.5 rounded-full bg-rose-600 text-white text-[10px]">مغلقة: ${cls.reason}</div>` : ''}
+                        </th>
+                      `;
+                    }).join('')}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-xs">
+                  ${WEEKLY_SLOTS.map(slotStart => {
+                    const sMins = timeToMinutes(slotStart);
+                    const eMins = sMins + 30;
+                    const slotEnd = minutesToTime(eMins);
+
+                    return `
+                      <tr>
+                        <td class="py-2 px-2 font-bold text-slate-700 bg-slate-50 border-l border-slate-200 whitespace-nowrap">
+                          ${formatTimeArabic(slotStart)} – ${formatTimeArabic(slotEnd)}
+                        </td>
+                        ${weekDays.map(d => {
+                          const closure = getRoomClosureForDate(selectedRoom.id, d.date);
+                          if (closure) {
+                            return `
+                              <td class="p-1.5 border-l border-slate-200 bg-rose-100/90 text-rose-900">
+                                <div class="py-1.5 px-2 rounded-lg border border-rose-300 bg-rose-100 font-bold text-[11px]">
+                                  مغلقة (${closure.reason})
+                                </div>
+                              </td>
+                            `;
+                          }
+
+                          const booking = state.bookings.find(b =>
+                            b.roomId === selectedRoom.id &&
+                            b.date === d.date &&
+                            (b.status === 'approved' || b.status === 'pending') &&
+                            sMins < timeToMinutes(b.endTime) &&
+                            eMins > timeToMinutes(b.startTime)
+                          );
+
+                          if (booking) {
+                            const activeEmp = getActiveEmployee();
+                            const canSeeDetails = state.role === 'admin' || (activeEmp && booking.employeeId === activeEmp.id);
+                            const label = booking.status === 'pending'
+                              ? (canSeeDetails ? `قيد المراجعة: ${booking.purpose}` : 'محجوز (قيد المراجعة)')
+                              : (canSeeDetails ? `محجوز: ${booking.purpose}` : 'محجوز لموظف آخر');
+
+                            return `
+                              <td class="p-1.5 border-l border-slate-200 bg-rose-50/70">
+                                <div title="${label}" class="py-1.5 px-2 rounded-lg bg-rose-100 border border-rose-300 text-rose-900 font-bold text-[11px] truncate">
+                                  ${label}
+                                </div>
+                              </td>
+                            `;
+                          }
+
+                          return `
+                            <td class="p-1.5 border-l border-slate-200 bg-emerald-50/40">
+                              <button onclick="startBookingFromSlot('${selectedRoom.id}', '${d.date}', '${slotStart}')"
+                                class="w-full py-1.5 px-2 rounded-lg bg-emerald-100/80 hover:bg-emerald-200 border border-emerald-300 text-emerald-900 font-bold text-[11px] transition">
+                                متاح
+                              </button>
+                            </td>
+                          `;
+                        }).join('')}
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    /**
+     * SCREEN 2: BOOKING FORM + SMART NATURAL LANGUAGE AI BOX
+     */
+    function renderBookingFormScreen() {
+      const selectedRoom = state.rooms.find(r => r.id === state.formRoomId) || state.rooms[0];
+      const isEditing = Boolean(state.editingBookingId);
+      const activeClosure = getRoomClosureForDate(state.formRoomId, state.formDate);
+      const selectedDuration = timeToMinutes(state.formEnd) - timeToMinutes(state.formStart);
+      const isOver4Hours = selectedDuration > 240;
+
+      return `
+        <div class="max-w-3xl mx-auto space-y-5">
+
+          <!-- SMART AI NATURAL-LANGUAGE BOOKING BOX -->
+          ${!isEditing ? `
+            <div class="bg-gradient-to-l from-[#064E3B] to-[#0F5132] text-white rounded-2xl p-5 sm:p-6 shadow-md border border-[#C59B27]/50">
+              <div class="flex items-center gap-2.5 mb-2">
+                <div class="w-9 h-9 rounded-xl bg-[#C59B27] text-slate-950 flex items-center justify-center shrink-0">
+                  <i class="ph ph-sparkle text-xl"></i>
+                </div>
+                <div>
+                  <h2 class="text-base sm:text-lg font-extrabold">المساعد الذكي للحجز السريع</h2>
+                  <p class="text-xs text-emerald-100">اكتب طلبك بلغتك العادية وسيقوم الذكاء الاصطناعي بترشيح القاعة المناسبة وتعبئة النموذج تلقائيًا.</p>
+                </div>
+              </div>
+
+              <div class="mt-3 flex flex-col sm:flex-row gap-2.5">
+                <input id="ai-natural-input" type="text"
+                  value="${state.aiPromptText.replace(/"/g, '&quot;')}"
+                  onkeydown="if(event.key==='Enter'){event.preventDefault(); parseNaturalLanguageBooking();}"
+                  placeholder="مثال: أحتاج قاعة غدًا الساعة 9 لتدريب 12 موظفًا وفيها شاشة"
+                  class="flex-1 rounded-xl px-4 py-3 text-sm text-slate-900 bg-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#C59B27]" />
+                <button type="button" onclick="parseNaturalLanguageBooking()" ${state.aiLoading ? 'disabled' : ''}
+                  class="px-5 py-3 rounded-xl text-xs sm:text-sm font-extrabold bg-[#C59B27] hover:bg-[#d4a82e] text-slate-950 transition flex items-center justify-center gap-2 shrink-0 disabled:opacity-60">
+                  <i class="ph ${state.aiLoading ? 'ph-spinner animate-spin' : 'ph-magic-wand'} text-base"></i>
+                  <span>${state.aiLoading ? 'جاري التحليل...' : 'تحليل وتعبئة الحقول'}</span>
+                </button>
+              </div>
+
+              <!-- Quick Sample Prompt Chip -->
+              <div class="mt-2.5 flex flex-wrap items-center gap-2 text-[11px] text-emerald-100">
+                <span>جرّب مثالًا:</span>
+                <button type="button" onclick="fillExamplePrompt('أحتاج قاعة غدًا الساعة 9 لتدريب 12 موظفًا وفيها شاشة')"
+                  class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-amber-200 border border-white/15 transition">
+                  «أحتاج قاعة غدًا الساعة 9 لتدريب 12 موظفًا وفيها شاشة»
+                </button>
+              </div>
+
+              ${state.aiFeedback ? `
+                <div class="mt-3 p-3 rounded-xl text-xs sm:text-sm font-semibold flex items-start gap-2 ${
+                  state.aiFeedback.type === 'success'
+                    ? 'bg-emerald-950/70 border border-emerald-400/50 text-emerald-100'
+                    : 'bg-rose-950/80 border border-rose-400/60 text-rose-100'
+                }">
+                  <i class="ph ${state.aiFeedback.type === 'success' ? 'ph-check-circle text-[#FCD34D]' : 'ph-warning-circle text-rose-300'} text-lg shrink-0 mt-0.5"></i>
+                  <span>${state.aiFeedback.text}</span>
+                </div>
+              ` : ''}
+
+              ${state.aiDraftCard ? (() => {
+                const draftRoom = state.rooms.find(r => r.id === state.aiDraftCard.roomId) || state.rooms[0];
+                const computedEnd = minutesToTime(Math.min(930, timeToMinutes(state.aiDraftCard.startTime) + state.aiDraftCard.durationMins));
+                const durHoursText = (state.aiDraftCard.durationMins / 60).toFixed(2).replace(/\.00$/, '').replace(/\.50$/, '.5');
+                return `
+                  <div class="mt-4 bg-white text-slate-900 rounded-2xl p-4 sm:p-5 shadow-lg border-2 border-[#C59B27] space-y-4 fade-in">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-200">
+                      <div>
+                        <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-[#0F5132]">ملخص الترشيح الذكي والحجز المتاح</span>
+                        <h3 class="text-sm sm:text-base font-extrabold text-slate-900 mt-1">
+                          ${draftRoom.name} — ${formatDateArabic(state.aiDraftCard.date)}
+                        </h3>
+                      </div>
+                      <div class="text-xs font-bold text-slate-600 bg-slate-100 px-3 py-1.5 rounded-xl">
+                        الوقت: ${formatTimeArabic(state.aiDraftCard.startTime)} – ${formatTimeArabic(computedEnd)} (${durHoursText} ساعة)
+                      </div>
+                    </div>
+
+                    ${state.aiDraftCard.adjustedNote ? `
+                      <div class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-950 text-xs font-semibold">
+                        ${state.aiDraftCard.adjustedNote}
+                      </div>
+                    ` : ''}
+
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <label class="block font-bold text-slate-500 mb-1">القاعة المرشحة</label>
+                        <select onchange="updateAiDraftField('roomId', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 font-bold text-slate-900">
+                          ${state.rooms.map(r => `<option value="${r.id}" ${r.id === draftRoom.id ? 'selected' : ''}>${r.name} (سعة ${r.capacity})</option>`).join('')}
+                        </select>
+                      </div>
+
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                        <label class="block font-bold text-slate-500 mb-1">اليوم والتاريخ</label>
+                        <div class="font-extrabold text-slate-900 mb-1.5">${formatDateArabic(state.aiDraftCard.date)}</div>
+                        <input id="ai-draft-date-inp" type="date" value="${state.aiDraftCard.date}" onchange="updateAiDraftDate(this.value)"
+                          class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold" />
+                        <button type="button" onclick="document.getElementById('ai-draft-date-inp').showPicker ? document.getElementById('ai-draft-date-inp').showPicker() : document.getElementById('ai-draft-date-inp').focus()"
+                          class="mt-1.5 w-full py-1.5 px-2.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#0F5132] border border-emerald-200 font-extrabold text-xs flex items-center justify-center gap-1">
+                          <i class="ph ph-calendar-edit"></i>
+                          <span>تغيير التاريخ</span>
+                        </button>
+                      </div>
+
+                      <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+                        <div>
+                          <label class="block font-bold text-slate-500 mb-1">الوقت من البداية</label>
+                          <select onchange="updateAiDraftField('startTime', this.value)" class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold">
+                            ${START_TIMES.map(t => `<option value="${t}" ${t === state.aiDraftCard.startTime ? 'selected' : ''}>${formatTimeArabic(t)}</option>`).join('')}
+                          </select>
+                        </div>
+                        <div>
+                          <label class="block font-bold text-slate-500 mb-1">عدد الحضور</label>
+                          <input type="number" min="1" max="500" value="${state.aiDraftCard.attendees}" onchange="updateAiDraftField('attendees', this.value)"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-bold" />
+                        </div>
+                      </div>
+                    </div>
+
+                    <!-- Duration Controls: 1 Hour Button + +15m Counter up to 3 Hours (180 mins) -->
+                    <div class="p-3.5 rounded-xl bg-emerald-50/70 border border-emerald-200 flex flex-wrap items-center justify-between gap-3">
+                      <div class="flex flex-wrap items-center gap-2">
+                        <button type="button" onclick="updateAiDraftDuration(60)"
+                          class="px-3.5 py-2 rounded-xl text-xs font-extrabold transition ${
+                            state.aiDraftCard.durationMins === 60
+                              ? 'bg-[#0F5132] text-white shadow-xs'
+                              : 'bg-white text-[#0F5132] border border-emerald-300 hover:bg-emerald-100'
+                          }">
+                          ساعة فقط
+                        </button>
+
+                        <div class="flex items-center gap-1.5 bg-white border border-emerald-300 rounded-xl p-1">
+                          <button type="button" onclick="stepAiDraftDuration(-15)" ${state.aiDraftCard.durationMins <= 60 ? 'disabled' : ''}
+                            class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-slate-100 hover:bg-slate-200 text-slate-800 disabled:opacity-40"
+                            title="إنقاص 15 دقيقة">
+                            -15 د
+                          </button>
+                          <span class="px-2.5 text-xs font-extrabold text-slate-900">
+                            المدة: ${durHoursText} ساعة (${state.aiDraftCard.durationMins} د)
+                          </span>
+                          <button type="button" onclick="stepAiDraftDuration(15)" ${state.aiDraftCard.durationMins >= 180 ? 'disabled' : ''}
+                            class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-amber-100 hover:bg-amber-200 text-amber-950 disabled:opacity-40"
+                            title="زيادة ربع ساعة حتى 3 ساعات">
+                            +15 د
+                          </button>
+                        </div>
+                      </div>
+
+                      <span class="text-[11px] font-bold text-slate-600">الحد الأقصى للمدة: 3 ساعات</span>
+                    </div>
+
+                    <!-- Bottom Approve Button -->
+                    <div class="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">
+                      <button type="button" onclick="confirmAiDraftBooking()"
+                        class="w-full sm:w-auto px-7 py-2.5 rounded-xl text-sm font-extrabold bg-[#0F5132] hover:bg-[#064E3B] text-white shadow-sm transition flex items-center justify-center gap-2">
+                        <i class="ph ph-check-circle text-lg text-[#FCD34D]"></i>
+                        <span>موافق</span>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              })() : ''}
+            </div>
+          ` : ''}
+
+          <!-- MANUAL / EDITABLE BOOKING FORM -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs p-5 sm:p-7">
+            <div class="flex items-center justify-between gap-2 pb-4 mb-5 border-b border-slate-200">
+              <div>
+                <h3 class="text-base sm:text-lg font-extrabold text-slate-900">
+                  ${isEditing ? `تعديل طلب الحجز (${state.editingBookingId})` : 'نموذج بيانات الحجز'}
+                </h3>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  ${isEditing && state.role === 'employee'
+                    ? 'عند حفظ التعديل سيعود الطلب تلقائيًا إلى حالة «قيد المراجعة».'
+                    : 'يمكنك تعديل أي حقل يدويًا قبل إرسال الطلب.'}
+                </p>
+              </div>
+              <button type="button" onclick="setTab('rooms')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">
+                العودة للجدول الأسبوعي
+              </button>
+            </div>
+
+            ${state.formError ? `
+              <div class="mb-5 p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs sm:text-sm font-bold flex items-start gap-2.5">
+                <i class="ph ph-warning-octagon text-lg text-rose-600 shrink-0 mt-0.5"></i>
+                <span>${state.formError}</span>
+              </div>
+            ` : ''}
+
+            ${activeClosure ? `
+              <div class="mb-5 p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs sm:text-sm font-bold flex items-start gap-2.5">
+                <i class="ph ph-lock-simple text-lg text-amber-700 shrink-0 mt-0.5"></i>
+                <span>تنبيه: القاعة المختارة مغلقة من ${activeClosure.startDate} إلى ${activeClosure.endDate}. السبب: ${activeClosure.reason}.</span>
+              </div>
+            ` : ''}
+
+            <form onsubmit="handleBookingSubmit(event)" class="space-y-4">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label for="inp-room" class="block text-xs font-bold text-slate-800 mb-1.5">القاعة المطلوبة *</label>
+                  <select id="inp-room" onchange="onFormRoomOrDateChange()"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0F5132]">
+                    ${state.rooms.map(r => `
+                      <option value="${r.id}" ${state.formRoomId === r.id ? 'selected' : ''}>
+                        ${r.name} (السعة: ${r.capacity} شخصًا)
+                      </option>
+                    `).join('')}
+                  </select>
+                </div>
+
+                <div>
+                  <label for="inp-date" class="block text-xs font-bold text-slate-800 mb-1.5">تاريخ الحجز (الأحد – الخميس) *</label>
+                  <input id="inp-date" type="date" value="${state.formDate}" required onchange="onFormRoomOrDateChange()"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0F5132]" />
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label for="inp-start" class="block text-xs font-bold text-slate-800 mb-1.5">وقت البداية *</label>
+                  <select id="inp-start" onchange="onFormTimeChange()"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0F5132]">
+                    ${START_TIMES.map(t => `<option value="${t}" ${state.formStart === t ? 'selected' : ''}>${formatTimeArabic(t)}</option>`).join('')}
+                  </select>
+                </div>
+
+                <div>
+                  <label for="inp-end" class="block text-xs font-bold text-slate-800 mb-1.5">وقت النهاية (المعتاد حتى 4 ساعات) *</label>
+                  <select id="inp-end" onchange="onFormTimeChange()"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0F5132]">
+                    ${END_TIMES.map(t => `<option value="${t}" ${state.formEnd === t ? 'selected' : ''}>${formatTimeArabic(t)}</option>`).join('')}
+                  </select>
+                </div>
+
+                <div>
+                  <label for="inp-attendees" class="block text-xs font-bold text-slate-800 mb-1.5">
+                    عدد الحضور (السعة المتاحة: ${selectedRoom.capacity}) *
+                  </label>
+                  <input id="inp-attendees" type="number" min="1" max="500" value="${state.formAttendees}" required
+                    oninput="checkInstantCapacity(this.value)"
+                    class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0F5132]" />
+                  <p id="instant-cap-alert" class="text-[11px] font-bold text-rose-600 mt-1 ${state.formAttendees > selectedRoom.capacity ? '' : 'hidden'}">
+                    عدد الحضور يتجاوز السعة الاستيعابية للقاعة (الحد الأقصى المتاح: ${selectedRoom.capacity} شخصًا).
+                  </p>
+                </div>
+              </div>
+
+              <div>
+                <label for="inp-purpose" class="block text-xs font-bold text-slate-800 mb-1.5">الغرض من الحجز *</label>
+                <input id="inp-purpose" type="text" value="${state.formPurpose.replace(/"/g, '&quot;')}" required
+                  placeholder="مثال: دورة تدريبية، ورشة عمل، اجتماع تنسيقي..."
+                  class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-[#0F5132]" />
+              </div>
+
+              <!-- Special Exception Box (> 4 Hours) -->
+              <div id="exception-wrapper" class="${isOver4Hours ? '' : 'hidden'} p-4 rounded-2xl bg-rose-50 border-2 border-rose-300 space-y-2.5 fade-in">
+                <div class="flex items-start gap-2.5 text-rose-900">
+                  <i class="ph ph-warning-circle text-xl text-rose-600 shrink-0 mt-0.5"></i>
+                  <div>
+                    <div class="text-xs sm:text-sm font-extrabold">تنبيه: مدة الحجز المختارة تتجاوز 4 ساعات</div>
+                    <p class="text-xs text-rose-800 mt-0.5">
+                      الحجوزات للقاعات لا تتجاوز 4 ساعات، وتجاوزها يلزم اعتماد الحالات الخاصة من المنسق. يرجى كتابة رسالة استثناء أدناه:
+                    </p>
+                  </div>
+                </div>
+                <div>
+                  <label for="inp-exception" class="block text-xs font-extrabold text-rose-950 mb-1">
+                    رسالة استثناء : لحجز يتجاوز 4 ساعات *
+                  </label>
+                  <textarea id="inp-exception" rows="2"
+                    placeholder="اكتب مبرر الحاجة لحجز القاعة لأكثر من 4 ساعات ليظهر للمنسق..."
+                    class="w-full rounded-xl border border-rose-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-rose-500">${state.formExceptionReason.replace(/</g, '&lt;')}</textarea>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600">
+                <div><span class="font-bold text-slate-800">اسم الموظف:</span> ${getActiveEmployee() ? getActiveEmployee().name : 'منسق القاعات'}</div>
+                <div><span class="font-bold text-slate-800">الإدارة:</span> ${getActiveEmployee() ? getActiveEmployee().department : 'إدارة المرافق والتدريب'}</div>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+                <button type="button" onclick="setTab('${state.role === 'admin' ? 'admin' : 'rooms'}')"
+                  class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">
+                  إلغاء
+                </button>
+                <button type="submit"
+                  class="px-6 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#0F5132] hover:bg-[#064E3B] text-white shadow-xs transition flex items-center gap-2">
+                  <i class="ph ph-paper-plane-tilt text-base"></i>
+                  <span>${isEditing ? 'حفظ التعديلات' : 'إرسال طلب الحجز'}</span>
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      `;
+    }
+
+    function fillExamplePrompt(sample) {
+      state.aiPromptText = sample;
+      const inp = document.getElementById('ai-natural-input');
+      if (inp) inp.value = sample;
+    }
+
+    function onFormRoomOrDateChange() {
+      const rSel = document.getElementById('inp-room');
+      const dInp = document.getElementById('inp-date');
+      const aInp = document.getElementById('inp-attendees');
+      const pInp = document.getElementById('inp-purpose');
+      const eInp = document.getElementById('inp-exception');
+      if (rSel) state.formRoomId = rSel.value;
+      if (dInp) state.formDate = dInp.value;
+      if (aInp) state.formAttendees = parseInt(aInp.value, 10) || 1;
+      if (pInp) state.formPurpose = pInp.value;
+      if (eInp) state.formExceptionReason = eInp.value;
+      renderMainViewport();
+    }
+
+    function onFormTimeChange() {
+      const sSel = document.getElementById('inp-start');
+      const eSel = document.getElementById('inp-end');
+      const pInp = document.getElementById('inp-purpose');
+      const exInp = document.getElementById('inp-exception');
+      if (sSel) state.formStart = sSel.value;
+      if (eSel) state.formEnd = eSel.value;
+      if (pInp) state.formPurpose = pInp.value;
+      if (exInp) state.formExceptionReason = exInp.value;
+      renderMainViewport();
+    }
+
+    function checkInstantCapacity(val) {
+      const room = state.rooms.find(r => r.id === state.formRoomId);
+      const alertEl = document.getElementById('instant-cap-alert');
+      if (!room || !alertEl) return;
+      const num = Number(val);
+      if (num > room.capacity) {
+        alertEl.textContent = `عدد الحضور يتجاوز السعة الاستيعابية للقاعة (الحد الأقصى المتاح: ${room.capacity} شخصًا).`;
+        alertEl.classList.remove('hidden');
+      } else {
+        alertEl.classList.add('hidden');
+      }
+    }
+
+    /**
+     * SCREEN 3: MY BOOKINGS (EMPLOYEE OWN BOOKINGS ONLY)
+     */
+    function renderMyBookingsScreen() {
+      const activeEmp = getActiveEmployee();
+      const myBookings = activeEmp ? state.bookings.filter(b => b.employeeId === activeEmp.id) : [];
+
+      return `
+        <div class="space-y-5">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">حجوزاتي (${activeEmp ? activeEmp.name : ''})</h2>
+              <p class="text-xs text-slate-500 mt-0.5">تظهر هنا طلباتك الخاصة فقط مع حالتها وإمكانية التعديل أو الإلغاء.</p>
+            </div>
+            <button onclick="startBookingFromSlot('room-2', '${addDaysYMD(CURRENT_WEEK_SUNDAY, 1)}', '09:00')"
+              class="px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-[#0F5132] hover:bg-[#064E3B] text-white self-start flex items-center gap-1.5">
+              <i class="ph ph-plus-circle text-base"></i>
+              <span>طلب حجز جديد</span>
+            </button>
+          </div>
+
+          ${myBookings.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center">
+              <p class="text-sm font-bold text-slate-700">لا توجد لديك طلبات حجز مسجلة حاليًا.</p>
+            </div>
+          ` : `
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              ${myBookings.map(bk => {
+                const room = state.rooms.find(r => r.id === bk.roomId);
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                          <span class="text-[11px] font-mono text-slate-400 block">${bk.id}</span>
+                          <h3 class="text-base font-extrabold text-slate-900">${room ? room.name : bk.roomId}</h3>
+                        </div>
+                        ${renderStatusBadge(bk.status)}
+                      </div>
+
+                      <div class="space-y-1.5 text-xs text-slate-700 bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 mb-3">
+                        <div><strong>التاريخ:</strong> ${formatDateArabic(bk.date)}</div>
+                        <div><strong>الوقت:</strong> ${formatTimeArabic(bk.startTime)} – ${formatTimeArabic(bk.endTime)}</div>
+                        <div><strong>عدد الحضور:</strong> ${bk.attendeesCount} شخصًا</div>
+                        <div><strong>الغرض:</strong> ${bk.purpose}</div>
+                      </div>
+
+                      ${(bk.isException || (timeToMinutes(bk.endTime) - timeToMinutes(bk.startTime) > 240)) ? `
+                        <div class="p-3 rounded-xl bg-rose-50 border border-rose-300 text-rose-900 text-xs mb-3">
+                          <div class="font-extrabold flex items-center gap-1 mb-0.5">
+                            <span class="w-2 h-2 rounded-full bg-rose-600 inline-block"></span>
+                            <span>حالة خاصة: حجز يتجاوز 4 ساعات</span>
+                          </div>
+                          ${bk.exceptionReason ? `<p class="text-rose-800">رسالة الاستثناء: ${bk.exceptionReason}</p>` : ''}
+                        </div>
+                      ` : ''}
+
+                      ${bk.status === 'rejected' && bk.rejectionReason ? `
+                        <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs mb-3">
+                          <div class="font-extrabold mb-0.5">سبب الرفض من المنسق:</div>
+                          <p>${bk.rejectionReason}</p>
+                        </div>
+                      ` : ''}
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+                      <button onclick="startEditBooking('${bk.id}')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 flex items-center gap-1">
+                        <i class="ph ph-pencil-simple"></i>
+                        <span>تعديل الحجز</span>
+                      </button>
+                      <button onclick="openCancelConfirmModal('${bk.id}')"
+                        class="px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 flex items-center gap-1">
+                        <i class="ph ph-trash"></i>
+                        <span>إلغاء</span>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    /**
+     * SCREEN 4: COORDINATOR DASHBOARD (APPROVE/REJECT, CLOSE ROOM, ADD NEW ROOM)
+     */
+    function renderAdminDashboardScreen() {
+      const total = state.bookings.length;
+      const pending = state.bookings.filter(b => b.status === 'pending').length;
+      const approved = state.bookings.filter(b => b.status === 'approved').length;
+      const rejected = state.bookings.filter(b => b.status === 'rejected').length;
+
+      const filtered = state.bookings.filter(b => {
+        if (state.adminStatusFilter !== 'all' && b.status !== state.adminStatusFilter) return false;
+        if (state.adminRoomFilter !== 'all' && b.roomId !== state.adminRoomFilter) return false;
+        return true;
+      });
+
+      return `
+        <div class="space-y-5">
+          <!-- Coordinator Action Header: Close Room & Add New Room -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">لوحة المنسق / مسؤول القاعات</h2>
+              <p class="text-xs text-slate-500 mt-0.5">مراجعة طلبات الحجز، إغلاق القاعات للصيانة، وإضافة قاعات جديدة.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="openCloseRoomModal()"
+                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-xs transition flex items-center gap-1.5">
+                <i class="ph ph-lock-key text-base"></i>
+                <span>إغلاق قاعة</span>
+              </button>
+              <button onclick="openAddRoomModal()"
+                class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold bg-[#0F5132] hover:bg-[#064E3B] text-white shadow-xs transition flex items-center gap-1.5">
+                <i class="ph ph-plus-square text-base"></i>
+                <span>إضافة قاعة جديدة</span>
+              </button>
+          <!-- Active Room Closures Management Strip (Present & Future Only) -->
+          ${(() => {
+            const activeClosures = getPresentAndFutureClosures();
+            return activeClosures.length > 0 ? `
+            <div class="bg-amber-50/80 rounded-2xl border border-amber-300 p-4">
+              <div class="text-xs font-extrabold text-amber-950 mb-2 flex items-center gap-1.5">
+                <i class="ph ph-warning-circle text-base text-amber-700"></i>
+                <span>القاعات المغلقة حاليًا ومستقبلًا (${activeClosures.length}):</span>
+              </div>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+                ${activeClosures.map(cls => {
+                  const room = state.rooms.find(r => r.id === cls.roomId);
+                  return `
+                    <div class="bg-white rounded-xl border border-amber-200 p-3 flex items-center justify-between gap-2 text-xs">
+                      <div>
+                        <div class="font-extrabold text-slate-900">${room ? room.name : cls.roomId} (من ${cls.startDate} إلى ${cls.endDate})</div>
+                        <div class="text-slate-600 mt-0.5">السبب: ${cls.reason}</div>
+                      </div>
+                      <button onclick="removeClosure('${cls.id}')"
+                        class="px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-emerald-100 text-slate-700 hover:text-emerald-900 font-bold shrink-0">
+                        إعادة فتح
+                      </button>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : '';
+          })()}
+
+          <!-- KPI Summary Strip -->
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div class="bg-white rounded-xl border border-slate-200 p-4">
+              <div class="text-xs text-slate-500 font-bold">إجمالي الطلبات</div>
+              <div class="text-2xl font-extrabold text-slate-900 mt-1">${total}</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 border-r-4 border-r-amber-500 p-4">
+              <div class="text-xs text-amber-800 font-bold">قيد المراجعة</div>
+              <div class="text-2xl font-extrabold text-amber-600 mt-1">${pending}</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 border-r-4 border-r-emerald-600 p-4">
+              <div class="text-xs text-emerald-800 font-bold">تمت الموافقة</div>
+              <div class="text-2xl font-extrabold text-emerald-700 mt-1">${approved}</div>
+            </div>
+            <div class="bg-white rounded-xl border border-slate-200 border-r-4 border-r-rose-600 p-4">
+              <div class="text-xs text-rose-800 font-bold">مرفوضة</div>
+              <div class="text-2xl font-extrabold text-rose-600 mt-1">${rejected}</div>
+            </div>
+          </div>
+
+          <!-- Filter Toolbar -->
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-1.5">
+              ${[
+                { id: 'all', label: `الكل (${total})` },
+                { id: 'pending', label: `قيد المراجعة (${pending})` },
+                { id: 'approved', label: `تمت الموافقة (${approved})` },
+                { id: 'rejected', label: `مرفوض (${rejected})` }
+              ].map(f => `
+                <button onclick="setAdminFilter('adminStatusFilter', '${f.id}')"
+                  class="px-3 py-1.5 rounded-lg text-xs font-bold transition ${
+                    state.adminStatusFilter === f.id
+                      ? 'bg-[#0F5132] text-white'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }">
+                  ${f.label}
+                </button>
+              `).join('')}
+            </div>
+
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-bold text-slate-600">القاعة:</label>
+              <select onchange="setAdminFilter('adminRoomFilter', this.value)"
+                class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs bg-white font-bold">
+                <option value="all" ${state.adminRoomFilter === 'all' ? 'selected' : ''}>جميع القاعات (${state.rooms.length})</option>
+                ${state.rooms.map(r => `<option value="${r.id}" ${state.adminRoomFilter === r.id ? 'selected' : ''}>${r.name}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <!-- Bookings Management Table -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="w-full text-right border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-200 text-xs text-slate-600">
+                    <th class="py-3 px-4 font-bold">الطلب والقاعة</th>
+                    <th class="py-3 px-4 font-bold">التاريخ والوقت</th>
+                    <th class="py-3 px-4 font-bold">مقدم الطلب</th>
+                    <th class="py-3 px-4 font-bold">الحضور والغرض</th>
+                    <th class="py-3 px-4 font-bold">الحالة</th>
+                    <th class="py-3 px-4 font-bold text-left">الإجراءات</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-200 text-xs sm:text-sm">
+                  ${filtered.length === 0 ? `
+                    <tr>
+                      <td colspan="6" class="py-8 text-center text-slate-500">لا توجد طلبات مطابقة لخيارات التصفية.</td>
+                    </tr>
+                  ` : filtered.map(bk => {
+                    const room = state.rooms.find(r => r.id === bk.roomId);
+                    const hasOver4hException = bk.isException || (timeToMinutes(bk.endTime) - timeToMinutes(bk.startTime) > 240);
+                    return `
+                      <tr class="${hasOver4hException ? 'bg-rose-50/40 hover:bg-rose-50/70' : 'hover:bg-slate-50/80'} transition">
+                        <td class="py-3.5 px-4">
+                          <span class="text-[11px] font-mono text-slate-400 block">${bk.id}</span>
+                          <span class="font-extrabold text-slate-900">${room ? room.name : bk.roomId}</span>
+                          ${hasOver4hException ? `
+                            <div class="mt-1">
+                              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-extrabold bg-rose-600 text-white shadow-xs">
+                                <i class="ph ph-warning-circle"></i>
+                                <span>استثناء: يتجاوز 4 ساعات</span>
+                              </span>
+                            </div>
+                          ` : ''}
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                          <div class="font-bold text-slate-800">${formatDateArabic(bk.date)}</div>
+                          <div class="text-xs text-slate-500">${formatTimeArabic(bk.startTime)} – ${formatTimeArabic(bk.endTime)}</div>
+                        </td>
+                        <td class="py-3.5 px-4">
+                          <div class="font-bold text-slate-900">${bk.employeeName}</div>
+                          <div class="text-xs text-slate-500">${bk.department}</div>
+                        </td>
+                        <td class="py-3.5 px-4 max-w-xs">
+                          <span class="inline-block px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 text-[11px] font-bold mb-1">
+                            ${bk.attendeesCount} / ${room ? room.capacity : '-'} شخص
+                          </span>
+                          <div class="text-xs text-slate-700">${bk.purpose}</div>
+                          ${hasOver4hException && bk.exceptionReason ? `
+                            <div class="mt-1.5 p-2 rounded-lg bg-rose-100 border border-rose-300 text-rose-950 text-[11px] font-bold">
+                              رسالة الاستثناء: ${bk.exceptionReason}
+                            </div>
+                          ` : ''}
+                          ${bk.status === 'rejected' && bk.rejectionReason ? `
+                            <div class="text-[11px] text-rose-700 mt-1 font-bold">سبب الرفض: ${bk.rejectionReason}</div>
+                          ` : ''}
+                        </td>
+                        <td class="py-3.5 px-4 whitespace-nowrap">
+                          ${renderStatusBadge(bk.status)}
+                        </td>
+                        <td class="py-3.5 px-4 text-left whitespace-nowrap">
+                          <div class="flex items-center justify-end gap-1.5">
+                            ${bk.status === 'pending' ? `
+                              <button onclick="approveBooking('${bk.id}')"
+                                class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white flex items-center gap-1">
+                                <i class="ph ph-check"></i>
+                                <span>موافقة</span>
+                              </button>
+                              <button onclick="openRejectModal('${bk.id}')"
+                                class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white flex items-center gap-1">
+                                <i class="ph ph-x"></i>
+                                <span>رفض</span>
+                              </button>
+                            ` : ''}
+                            <button onclick="startEditBooking('${bk.id}')" title="تعديل"
+                              class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700">
+                              <i class="ph ph-pencil-simple text-base"></i>
+                            </button>
+                            <button onclick="openCancelConfirmModal('${bk.id}')" title="إلغاء"
+                              class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700">
+                              <i class="ph ph-trash text-base"></i>
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    `;
+                  }).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function renderStatusBadge(status) {
+      if (status === 'approved') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-900"><i class="ph ph-check-circle"></i> تمت الموافقة</span>`;
+      }
+      if (status === 'rejected') {
+        return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 text-rose-900"><i class="ph ph-x-circle"></i> مرفوض</span>`;
+      }
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-900"><i class="ph ph-hourglass-medium"></i> قيد المراجعة</span>`;
+    }
+
+    function setAdminFilter(key, val) {
+      state[key] = val;
+      renderMainViewport();
+    }
+
+    /**
+     * 9. BOOTSTRAP APPLICATION
+     */
+    window.onload = function () {
+      loadAppData();
+      ensureDefaultGrandHallClosure();
+      renderAll();
+    };
+  </script>
+</body>
+</html>
